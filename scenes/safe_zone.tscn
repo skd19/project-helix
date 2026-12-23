@@ -158,7 +158,7 @@ TargetScenePath = "res://scenes/main.tscn"
 PortalLabel = "ENTER RAID"
 PortalColor = Color(0.92, 0.56, 0.24, 0.9)
 
-[node name="Player" parent="." instance=ExtResource("1_player")]
+[node name="Player" parent="." node_paths=PackedStringArray("MoveJoystick", "AimJoystick") instance=ExtResource("1_player")]
 MoveJoystick = NodePath("../TouchControls/MoveJoystick")
 AimJoystick = NodePath("../TouchControls/AimJoystick")
 

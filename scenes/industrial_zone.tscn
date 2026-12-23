@@ -232,7 +232,7 @@ RaiderProfiles = [ExtResource("18_flanker"), ExtResource("19_rifleman")]
 BonusZombies = 1
 BonusRaiders = 1
 
-[node name="Player" parent="." instance=ExtResource("1_player")]
+[node name="Player" parent="." node_paths=PackedStringArray("MoveJoystick", "AimJoystick") instance=ExtResource("1_player")]
 MoveJoystick = NodePath("../TouchControls/MoveJoystick")
 AimJoystick = NodePath("../TouchControls/AimJoystick")
 

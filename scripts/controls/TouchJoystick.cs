@@ -4,7 +4,8 @@ namespace ProjectHelix.Controls;
 
 /// <summary>
 /// Multi-touch-safe on-screen joystick for mobile twin-stick controls.
-/// Tracks its own touch index so left (move) and right (aim) sticks operate independently.
+/// Tracks its own touch index and uses canvas-inverse transforms so it works
+/// accurately across all Android resolutions, aspect ratios, and joystick scales.
 /// </summary>
 public partial class TouchJoystick : Control
 {
@@ -41,6 +42,7 @@ public partial class TouchJoystick : Control
     public override void _Ready()
     {
         CustomMinimumSize = new Vector2(BaseRadius * 2f, BaseRadius * 2f);
+        PivotOffset = Size * 0.5f;
         MouseFilter = MouseFilterEnum.Stop;
     }
 
@@ -65,6 +67,11 @@ public partial class TouchJoystick : Control
         DrawCircle(center + _knobOffset, KnobRadius, IsActive ? KnobActiveColor : KnobColor);
     }
 
+    private Vector2 ToLocalCanvasPos(Vector2 screenPosition)
+    {
+        return GetGlobalTransformWithCanvas().AffineInverse() * screenPosition;
+    }
+
     private void HandleTouch(InputEventScreenTouch touch)
     {
         if (touch.Pressed)
@@ -74,9 +81,9 @@ public partial class TouchJoystick : Control
                 return;
             }
 
-            Vector2 localPos = touch.Position - GlobalPosition;
+            Vector2 localPos = ToLocalCanvasPos(touch.Position);
             Vector2 center = Size * 0.5f;
-            if (localPos.DistanceTo(center) <= BaseRadius * 1.25f)
+            if (localPos.DistanceTo(center) <= BaseRadius * 1.45f)
             {
                 _touchIndex = touch.Index;
                 UpdateKnob(touch.Position);
@@ -92,8 +99,9 @@ public partial class TouchJoystick : Control
 
     private void UpdateKnob(Vector2 screenPosition)
     {
-        Vector2 center = GlobalPosition + Size * 0.5f;
-        Vector2 delta = screenPosition - center;
+        Vector2 localPos = ToLocalCanvasPos(screenPosition);
+        Vector2 center = Size * 0.5f;
+        Vector2 delta = localPos - center;
         float distance = delta.Length();
 
         if (distance > BaseRadius)

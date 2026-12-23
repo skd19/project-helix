@@ -114,6 +114,9 @@ public partial class Player : CharacterBody2D
         _inventory = GetNodeOrNull<InventoryComponent>("InventoryComponent");
         _animator = GetNodeOrNull<SpriteSheetAnimator>("SpriteSheetAnimator");
 
+        MoveJoystick ??= GetParent()?.GetNodeOrNull<TouchJoystick>("TouchControls/MoveJoystick");
+        AimJoystick ??= GetParent()?.GetNodeOrNull<TouchJoystick>("TouchControls/AimJoystick");
+
         CurrentStamina = MaxStamina;
 
         if (_health is not null)

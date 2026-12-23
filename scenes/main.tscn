@@ -241,7 +241,7 @@ position = Vector2(380, 110)
 position = Vector2(460, -210)
 Profile = ExtResource("19_flanker")
 
-[node name="Player" parent="." instance=ExtResource("1_player")]
+[node name="Player" parent="." node_paths=PackedStringArray("MoveJoystick", "AimJoystick") instance=ExtResource("1_player")]
 MoveJoystick = NodePath("../TouchControls/MoveJoystick")
 AimJoystick = NodePath("../TouchControls/AimJoystick")
 
