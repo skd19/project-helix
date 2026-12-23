@@ -1,14 +1,16 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/Player.cs" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/projectile.tscn" id="2_proj"]
+[ext_resource type="Script" path="res://scripts/components/HealthComponent.cs" id="3_health"]
+[ext_resource type="Script" path="res://scripts/inventory/InventoryComponent.cs" id="4_inv"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 18.0
 
-[node name="Player" type="CharacterBody2D"]
+[node name="Player" type="CharacterBody2D" groups=["player"]]
 collision_layer = 2
-collision_mask = 1
+collision_mask = 9
 script = ExtResource("1_player")
 ProjectileScene = ExtResource("2_proj")
 
@@ -33,3 +35,14 @@ position = Vector2(32, 0)
 [node name="Camera2D" type="Camera2D" parent="."]
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("3_health")
+MaxHealth = 100.0
+RegenEnabled = true
+RegenDelay = 4.0
+RegenRate = 5.0
+
+[node name="InventoryComponent" type="Node" parent="."]
+script = ExtResource("4_inv")
+Capacity = 12

@@ -1,7 +1,15 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/controls/TouchJoystick.cs" id="2_joy"]
+[ext_resource type="Script" path="res://scripts/ui/HudController.cs" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/zombie.tscn" id="4_zombie"]
+[ext_resource type="PackedScene" path="res://scenes/human_enemy.tscn" id="5_human"]
+[ext_resource type="PackedScene" path="res://scenes/loot_crate.tscn" id="6_crate"]
+[ext_resource type="Resource" path="res://data/items/bandage.tres" id="7_bandage"]
+[ext_resource type="Resource" path="res://data/items/ammo_9mm.tres" id="8_ammo"]
+[ext_resource type="Resource" path="res://data/items/canned_food.tres" id="9_food"]
+[ext_resource type="Resource" path="res://data/items/scrap_metal.tres" id="10_scrap"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
 size = Vector2(180, 36)
@@ -62,11 +70,100 @@ offset_right = 18.0
 offset_bottom = 90.0
 color = Color(0.32, 0.3, 0.27, 1)
 
+[node name="Loot" type="Node2D" parent="."]
+
+[node name="SupplyCrate" parent="Loot" instance=ExtResource("6_crate")]
+position = Vector2(-110, -80)
+LootItems = [ExtResource("7_bandage"), ExtResource("8_ammo")]
+LootQuantities = PackedInt32Array(2, 18)
+
+[node name="SalvageCrate" parent="Loot" instance=ExtResource("6_crate")]
+position = Vector2(120, 120)
+LootItems = [ExtResource("9_food"), ExtResource("10_scrap")]
+LootQuantities = PackedInt32Array(2, 5)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Zombie1" parent="Enemies" instance=ExtResource("4_zombie")]
+position = Vector2(310, -140)
+
+[node name="Zombie2" parent="Enemies" instance=ExtResource("4_zombie")]
+position = Vector2(-360, -120)
+
+[node name="Raider1" parent="Enemies" instance=ExtResource("5_human")]
+position = Vector2(380, 110)
+
 [node name="Player" parent="." instance=ExtResource("1_player")]
 MoveJoystick = NodePath("../TouchControls/MoveJoystick")
 AimJoystick = NodePath("../TouchControls/AimJoystick")
 
 [node name="TouchControls" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="Control" parent="TouchControls"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_hud")
+PlayerPath = NodePath("../../Player")
+
+[node name="HealthPanel" type="PanelContainer" parent="TouchControls/HUD"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 264.0
+offset_bottom = 78.0
+
+[node name="VBox" type="VBoxContainer" parent="TouchControls/HUD/HealthPanel"]
+layout_mode = 2
+
+[node name="HealthLabel" type="Label" parent="TouchControls/HUD/HealthPanel/VBox"]
+layout_mode = 2
+text = "HP 100 / 100"
+
+[node name="HealthBar" type="ProgressBar" parent="TouchControls/HUD/HealthPanel/VBox"]
+custom_minimum_size = Vector2(220, 18)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="BagButton" type="Button" parent="TouchControls/HUD"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -168.0
+offset_top = 20.0
+offset_right = -24.0
+offset_bottom = 62.0
+grow_horizontal = 0
+text = "BAG (0/12)"
+
+[node name="BagPanel" type="PanelContainer" parent="TouchControls/HUD"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -468.0
+offset_top = 72.0
+offset_right = -24.0
+offset_bottom = 296.0
+grow_horizontal = 0
+
+[node name="VBox" type="VBoxContainer" parent="TouchControls/HUD/BagPanel"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="TouchControls/HUD/BagPanel/VBox"]
+layout_mode = 2
+text = "BACKPACK"
+
+[node name="SlotsGrid" type="GridContainer" parent="TouchControls/HUD/BagPanel/VBox"]
+layout_mode = 2
+columns = 4
 
 [node name="MoveJoystick" type="Control" parent="TouchControls"]
 layout_mode = 3

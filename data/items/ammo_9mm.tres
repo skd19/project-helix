@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/ItemData.cs" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+Id = "ammo_9mm"
+DisplayName = "9mm Ammo"
+Description = "Standard pistol and SMG rounds."
+Category = 1
+MaxStack = 60
+HealAmount = 0.0
+TintColor = Color(0.88, 0.72, 0.3, 1)

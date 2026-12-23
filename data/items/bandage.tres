@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/ItemData.cs" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+Id = "bandage"
+DisplayName = "Bandage"
+Description = "Stops bleeding and restores 25 HP."
+Category = 2
+MaxStack = 5
+HealAmount = 25.0
+TintColor = Color(0.92, 0.92, 0.88, 1)

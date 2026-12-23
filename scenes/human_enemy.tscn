@@ -1,0 +1,46 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/HumanEnemy.cs" id="1_human"]
+[ext_resource type="Script" path="res://scripts/components/HealthComponent.cs" id="2_health"]
+[ext_resource type="PackedScene" path="res://scenes/projectile.tscn" id="3_proj"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 17.0
+
+[node name="HumanEnemy" type="CharacterBody2D" groups=["enemies"]]
+collision_layer = 8
+collision_mask = 11
+script = ExtResource("1_human")
+MoveSpeed = 135.0
+DetectionRange = 460.0
+AttackRange = 360.0
+AttackDamage = 10.0
+AttackCooldown = 1.25
+ProjectileScene = ExtResource("3_proj")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_body")
+
+[node name="BodyVisual" type="Node2D" parent="."]
+
+[node name="Torso" type="Polygon2D" parent="BodyVisual"]
+color = Color(0.68, 0.28, 0.24, 1)
+polygon = PackedVector2Array(-13, -14, 13, -14, 16, 0, 13, 14, -13, 14)
+
+[node name="Weapon" type="Polygon2D" parent="BodyVisual"]
+color = Color(0.18, 0.18, 0.2, 1)
+polygon = PackedVector2Array(8, -2.5, 28, -2.5, 28, 2.5, 8, 2.5)
+
+[node name="Muzzle" type="Marker2D" parent="BodyVisual"]
+position = Vector2(30, 0)
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("2_health")
+MaxHealth = 90.0
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+offset_left = -22.0
+offset_top = -32.0
+offset_right = 22.0
+offset_bottom = -26.0
+show_percentage = false

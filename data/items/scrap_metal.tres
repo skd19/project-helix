@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/ItemData.cs" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+Id = "scrap_metal"
+DisplayName = "Scrap Metal"
+Description = "Salvaged metal used for crafting and repairs."
+Category = 4
+MaxStack = 20
+HealAmount = 0.0
+TintColor = Color(0.55, 0.6, 0.64, 1)

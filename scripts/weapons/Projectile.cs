@@ -1,9 +1,11 @@
 using Godot;
+using ProjectHelix.Components;
 
 namespace ProjectHelix.Weapons;
 
 /// <summary>
-/// Lightweight projectile fired by the player's weapon.
+/// Lightweight projectile fired by player or enemy weapons.
+/// Damages any collided node that has a HealthComponent child.
 /// </summary>
 public partial class Projectile : Area2D
 {
@@ -39,6 +41,8 @@ public partial class Projectile : Area2D
 
     private void OnBodyEntered(Node2D body)
     {
+        HealthComponent? health = body.GetNodeOrNull<HealthComponent>("HealthComponent");
+        health?.TakeDamage(Damage);
         QueueFree();
     }
 }
