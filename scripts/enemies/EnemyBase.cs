@@ -177,6 +177,14 @@ public abstract partial class EnemyBase : CharacterBody2D
         Velocity += _knockback;
         _knockback = _knockback.MoveToward(Vector2.Zero, 850f * dt);
         MoveAndSlide();
+
+        if (Animator is not null)
+        {
+            Animator.SetReloading(Blackboard.IsReloading);
+            Animator.SetCover(State == EnemyState.SeekCover && Blackboard.AtCover);
+            Animator.SetRunning(State is EnemyState.Retreat or EnemyState.Flank || (State == EnemyState.SeekCover && !Blackboard.AtCover));
+        }
+
         UpdateStateBadge();
     }
 
@@ -428,6 +436,7 @@ public abstract partial class EnemyBase : CharacterBody2D
             BodyVisual.Modulate = new Color(2.2f, 1.3f, 1.3f, 1f);
             _flashTimer = 0.08;
         }
+        Animator?.PlayHit();
 
         Blackboard.AddSuppression(0.45f);
 

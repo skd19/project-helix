@@ -210,6 +210,9 @@ public partial class Player : CharacterBody2D
             UpdateMovement(moveInput, dt);
         }
 
+        _animator?.SetRunning(_dashTimer > 0.0);
+        _animator?.SetReloading(_weapon?.IsReloading ?? false);
+
         (Vector2 aimDirection, bool wantsToFire) = GetAimInput();
         UpdateFacing(aimDirection, moveInput);
 
@@ -290,6 +293,7 @@ public partial class Player : CharacterBody2D
         {
             if (_nearbyLootCrate.TryLoot(this))
             {
+                _animator?.PlayInteract();
                 GameManager.Instance?.PlaySfx("loot", 0.05f);
             }
         }
@@ -307,6 +311,7 @@ public partial class Player : CharacterBody2D
     {
         if (_nearbyStash is not null && IsInstanceValid(_nearbyStash))
         {
+            _animator?.PlayInteract();
             EmitSignal(SignalName.StashOpenRequested);
         }
     }
@@ -364,6 +369,7 @@ public partial class Player : CharacterBody2D
     private void OnDamaged(float amount)
     {
         AddCameraShake(6.5f);
+        _animator?.PlayHit();
         if (_sprite is not null)
         {
             _sprite.Modulate = new Color(2.4f, 0.85f, 0.85f, 1f);

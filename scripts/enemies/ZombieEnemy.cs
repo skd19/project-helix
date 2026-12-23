@@ -61,6 +61,7 @@ public partial class ZombieEnemy : EnemyBase
         }
 
         State = EnemyState.Chase;
+        Animator?.SetRunning(EffectiveProfile.MoveSpeed >= 150f);
         Vector2 steered = SteerAroundWalls(dirToTarget);
         Velocity = steered * EffectiveProfile.MoveSpeed;
     }
