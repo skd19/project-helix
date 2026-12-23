@@ -2,6 +2,7 @@ using Godot;
 using ProjectHelix.Components;
 using ProjectHelix.Controls;
 using ProjectHelix.Core;
+using ProjectHelix.Inventory;
 using ProjectHelix.Weapons;
 using ProjectHelix.World;
 
@@ -9,8 +10,8 @@ namespace ProjectHelix.Player;
 
 /// <summary>
 /// Top-down 2D twin-stick player controller with multi-weapon firing/reloading,
-/// camera shake, footsteps/shoot SFX, attack/death animations, loot/portal/stash hooks,
-/// and Game Over handling.
+/// stamina-based dodge dash, quick-heal, hit-flash/i-frames, aim laser line,
+/// gunshot noise alerts, camera shake, and loot/portal/stash hooks.
 /// </summary>
 public partial class Player : CharacterBody2D
 {
@@ -29,6 +30,9 @@ public partial class Player : CharacterBody2D
     [Signal]
     public delegate void StashOpenRequestedEventHandler();
 
+    [Signal]
+    public delegate void StaminaChangedEventHandler(float current, float max);
+
     [ExportGroup("Movement")]
     [Export]
     public float MoveSpeed { get; set; } = 260f;
@@ -39,12 +43,34 @@ public partial class Player : CharacterBody2D
     [Export]
     public float Friction { get; set; } = 1600f;
 
+    [ExportGroup("Dash & Stamina")]
+    [Export]
+    public float MaxStamina { get; set; } = 100f;
+
+    [Export]
+    public float StaminaRegenRate { get; set; } = 26f;
+
+    [Export]
+    public float DashCost { get; set; } = 35f;
+
+    [Export]
+    public float DashSpeed { get; set; } = 680f;
+
+    [Export]
+    public float DashDuration { get; set; } = 0.16f;
+
     [ExportGroup("Combat")]
     [Export]
     public PackedScene? ProjectileScene { get; set; }
 
     [Export(PropertyHint.Range, "0.1,1.0,0.05")]
     public float AimFireThreshold { get; set; } = 0.45f;
+
+    [Export]
+    public bool ShowAimLaser { get; set; } = true;
+
+    [Export]
+    public float AimLaserLength { get; set; } = 220f;
 
     [ExportGroup("Controls")]
     [Export]
@@ -56,14 +82,21 @@ public partial class Player : CharacterBody2D
     [Export]
     public bool UseMouseAimOnDesktop { get; set; } = true;
 
+    public float CurrentStamina { get; private set; }
+
     private Marker2D _muzzle = null!;
     private Camera2D _camera = null!;
+    private AnimatedSprite2D? _sprite;
     private WeaponComponent? _weapon;
     private HealthComponent? _health;
+    private InventoryComponent? _inventory;
     private SpriteSheetAnimator? _animator;
 
     private double _fireCooldown;
     private double _stepTimer;
+    private double _dashTimer;
+    private double _flashTimer;
+    private Vector2 _dashDirection = Vector2.Right;
     private float _shakeIntensity;
     private bool _isDead;
 
@@ -75,9 +108,13 @@ public partial class Player : CharacterBody2D
     {
         _muzzle = GetNode<Marker2D>("Muzzle");
         _camera = GetNode<Camera2D>("Camera2D");
+        _sprite = GetNodeOrNull<AnimatedSprite2D>("AnimatedSprite2D");
         _weapon = GetNodeOrNull<WeaponComponent>("WeaponComponent");
         _health = GetNodeOrNull<HealthComponent>("HealthComponent");
+        _inventory = GetNodeOrNull<InventoryComponent>("InventoryComponent");
         _animator = GetNodeOrNull<SpriteSheetAnimator>("SpriteSheetAnimator");
+
+        CurrentStamina = MaxStamina;
 
         if (_health is not null)
         {
@@ -86,6 +123,20 @@ public partial class Player : CharacterBody2D
         }
 
         GameManager.Instance?.RestorePlayerState(this);
+        EmitSignal(SignalName.StaminaChanged, CurrentStamina, MaxStamina);
+    }
+
+    public override void _Draw()
+    {
+        if (!ShowAimLaser || _isDead)
+        {
+            return;
+        }
+
+        Vector2 start = _muzzle.Position;
+        Vector2 end = start + new Vector2(AimLaserLength, 0f);
+        DrawLine(start, end, new Color(1f, 0.25f, 0.22f, 0.28f), 1.8f, true);
+        DrawCircle(end, 2.5f, new Color(1f, 0.3f, 0.26f, 0.45f));
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -103,6 +154,14 @@ public partial class Player : CharacterBody2D
         {
             RequestCycleWeapon();
         }
+        else if (@event.IsActionPressed("dash"))
+        {
+            RequestDash();
+        }
+        else if (@event.IsActionPressed("quick_heal"))
+        {
+            RequestQuickHeal();
+        }
     }
 
     public override void _PhysicsProcess(double delta)
@@ -110,6 +169,15 @@ public partial class Player : CharacterBody2D
         float dt = (float)delta;
 
         UpdateCameraShake(dt);
+
+        if (_flashTimer > 0.0)
+        {
+            _flashTimer -= delta;
+            if (_flashTimer <= 0.0 && _sprite is not null)
+            {
+                _sprite.Modulate = Colors.White;
+            }
+        }
 
         if (_isDead)
         {
@@ -122,17 +190,85 @@ public partial class Player : CharacterBody2D
             _fireCooldown -= delta;
         }
 
+        // Regenerate stamina when not dashing
+        if (_dashTimer <= 0.0 && CurrentStamina < MaxStamina)
+        {
+            CurrentStamina = Mathf.Min(MaxStamina, CurrentStamina + StaminaRegenRate * dt);
+            EmitSignal(SignalName.StaminaChanged, CurrentStamina, MaxStamina);
+        }
+
         Vector2 moveInput = GetMoveInput();
-        UpdateMovement(moveInput, dt);
+
+        if (_dashTimer > 0.0)
+        {
+            _dashTimer -= delta;
+            Velocity = _dashDirection * DashSpeed;
+            MoveAndSlide();
+        }
+        else
+        {
+            UpdateMovement(moveInput, dt);
+        }
 
         (Vector2 aimDirection, bool wantsToFire) = GetAimInput();
         UpdateFacing(aimDirection, moveInput);
 
-        if (wantsToFire && _fireCooldown <= 0.0)
+        if (wantsToFire && _fireCooldown <= 0.0 && _dashTimer <= 0.0)
         {
             Fire(aimDirection);
             _fireCooldown = _weapon?.ActiveFireRate ?? 0.2f;
         }
+    }
+
+    public void RequestDash()
+    {
+        if (_isDead || _dashTimer > 0.0 || CurrentStamina < DashCost)
+        {
+            return;
+        }
+
+        Vector2 dir = GetMoveInput();
+        _dashDirection = dir.LengthSquared() > 0.001f ? dir.Normalized() : Vector2.FromAngle(Rotation);
+        _dashTimer = DashDuration;
+        CurrentStamina -= DashCost;
+        _health?.GrantInvulnerability(DashDuration + 0.08);
+        GameManager.Instance?.PlaySfx("footstep", 0.14f);
+        EmitSignal(SignalName.StaminaChanged, CurrentStamina, MaxStamina);
+    }
+
+    public bool RequestQuickHeal()
+    {
+        if (_isDead || _inventory is null || _health is null || _health.CurrentHealth >= _health.MaxHealth)
+        {
+            return false;
+        }
+
+        // Prefer bandage first, then any other healing item (e.g. canned food)
+        int healIndex = -1;
+        for (int i = 0; i < _inventory.Slots.Count; i++)
+        {
+            if (_inventory.Slots[i].Item.Id == "bandage")
+            {
+                healIndex = i;
+                break;
+            }
+            if (healIndex == -1 && _inventory.Slots[i].Item.HealAmount > 0f)
+            {
+                healIndex = i;
+            }
+        }
+
+        if (healIndex == -1)
+        {
+            return false;
+        }
+
+        bool used = _inventory.UseSlot(healIndex, this);
+        if (used)
+        {
+            GameManager.Instance?.PlaySfx("loot", 0.06f);
+        }
+        return used;
     }
 
     public void RequestReload()
@@ -227,7 +363,12 @@ public partial class Player : CharacterBody2D
 
     private void OnDamaged(float amount)
     {
-        AddCameraShake(6f);
+        AddCameraShake(6.5f);
+        if (_sprite is not null)
+        {
+            _sprite.Modulate = new Color(2.4f, 0.85f, 0.85f, 1f);
+            _flashTimer = 0.14;
+        }
     }
 
     private void OnDied()
@@ -235,6 +376,7 @@ public partial class Player : CharacterBody2D
         _isDead = true;
         _animator?.PlayDeath();
         CollisionLayer = 0;
+        QueueRedraw();
         EmitSignal(SignalName.PlayerDied);
     }
 
@@ -352,6 +494,9 @@ public partial class Player : CharacterBody2D
         _animator?.PlayAttack();
         GameManager.Instance?.PlaySfx("shoot", 0.07f);
         AddCameraShake(_weapon is { ActivePellets: > 1 } ? 5.5f : 2.5f);
+
+        // Alert nearby enemies to gunshot noise
+        GetTree().CallGroup("enemies", "HearNoise", GlobalPosition, 520f);
 
         int pellets = _weapon?.ActivePellets ?? 1;
         float spreadRad = Mathf.DegToRad(_weapon?.ActiveSpreadDegrees ?? 2f);

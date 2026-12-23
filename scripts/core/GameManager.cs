@@ -43,8 +43,16 @@ public partial class GameManager : Node
 
     public static GameManager? Instance { get; private set; }
 
+    [Signal]
+    public delegate void ExtractionCompletedEventHandler(int kills, int lootCount, float elapsedSeconds, string targetScene);
+
     public SaveData Data { get; private set; } = new();
     public bool HasSavedState { get; private set; }
+
+    public int RaidKills { get; private set; }
+    public int RaidLootCount { get; private set; }
+    public float RaidElapsedSeconds { get; private set; }
+    public bool TrackingRaidTime { get; private set; }
 
     private AudioStreamPlayer _sfxPlayer = null!;
     private readonly Dictionary<string, AudioStream> _sfxCache = new();
@@ -60,6 +68,44 @@ public partial class GameManager : Node
         _sfxPlayer = new AudioStreamPlayer { Name = "SfxPlayer" };
         AddChild(_sfxPlayer);
         ApplyAudioVolume();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (TrackingRaidTime && !GetTree().Paused)
+        {
+            RaidElapsedSeconds += (float)delta;
+        }
+    }
+
+    public void StartRaidTracking()
+    {
+        RaidKills = 0;
+        RaidLootCount = 0;
+        RaidElapsedSeconds = 0f;
+        TrackingRaidTime = true;
+    }
+
+    public void StopRaidTracking()
+    {
+        TrackingRaidTime = false;
+    }
+
+    public void RecordKill()
+    {
+        RaidKills += 1;
+    }
+
+    public void RecordLoot(int amount)
+    {
+        RaidLootCount += Mathf.Max(0, amount);
+    }
+
+    public void CompleteExtraction(Node player, string targetScene)
+    {
+        TrackingRaidTime = false;
+        SavePlayerState(player);
+        EmitSignal(SignalName.ExtractionCompleted, RaidKills, RaidLootCount, RaidElapsedSeconds, targetScene);
     }
 
     public void PlaySfx(string name, float pitchVariance = 0.06f)

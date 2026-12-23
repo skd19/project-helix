@@ -9,6 +9,8 @@ namespace ProjectHelix.Enemies;
 public enum EnemyState
 {
     Idle,
+    Patrol,
+    Investigate,
     Chase,
     Attack,
     Dead
@@ -16,14 +18,20 @@ public enum EnemyState
 
 /// <summary>
 /// Base class for post-apocalyptic enemies (zombies and hostile humans).
-/// Includes hit flash, knockback, attack/death animations, line-of-sight checks,
-/// wall-avoidance steering, and loot pouch drops on death.
+/// Includes patrol/wander AI, gunshot noise investigation, hit flash, knockback,
+/// attack/death animations, line-of-sight checks, wall-avoidance steering, and loot drops.
 /// </summary>
 public abstract partial class EnemyBase : CharacterBody2D
 {
     [ExportGroup("Stats")]
     [Export]
     public float MoveSpeed { get; set; } = 120f;
+
+    [Export]
+    public float PatrolSpeed { get; set; } = 48f;
+
+    [Export]
+    public float PatrolRadius { get; set; } = 120f;
 
     [Export]
     public float DetectionRange { get; set; } = 420f;
@@ -44,7 +52,7 @@ public abstract partial class EnemyBase : CharacterBody2D
     [Export]
     public ItemData[] DropPool { get; set; } = [];
 
-    protected EnemyState State { get; set; } = EnemyState.Idle;
+    protected EnemyState State { get; set; } = EnemyState.Patrol;
     protected HealthComponent Health { get; private set; } = null!;
     protected SpriteSheetAnimator? Animator { get; private set; }
     protected Node2D? Target { get; private set; }
@@ -56,8 +64,16 @@ public abstract partial class EnemyBase : CharacterBody2D
     private double _flashTimer;
     private double _corpseTimer;
 
+    private Vector2 _spawnPosition;
+    private Vector2 _wanderTarget;
+    private double _wanderWaitTimer;
+    private Vector2? _noiseTarget;
+
     public override void _Ready()
     {
+        _spawnPosition = GlobalPosition;
+        PickNewWanderTarget();
+
         Health = GetNode<HealthComponent>("HealthComponent");
         Animator = GetNodeOrNull<SpriteSheetAnimator>("SpriteSheetAnimator");
         _healthBar = GetNodeOrNull<ProgressBar>("HealthBar");
@@ -106,7 +122,8 @@ public abstract partial class EnemyBase : CharacterBody2D
         Target ??= GetTree().GetFirstNodeInGroup("player") as Node2D;
         if (Target is null || !IsInstanceValid(Target))
         {
-            Velocity = Vector2.Zero;
+            UpdatePatrol(dt);
+            MoveAndSlide();
             return;
         }
 
@@ -114,15 +131,44 @@ public abstract partial class EnemyBase : CharacterBody2D
         float distance = toTarget.Length();
         Vector2 direction = distance > 0.001f ? toTarget / distance : Vector2.Right;
 
-        if (_bodyVisual is not null && distance <= DetectionRange)
+        if (distance <= DetectionRange)
         {
-            _bodyVisual.Rotation = direction.Angle();
+            _noiseTarget = null;
+            if (_bodyVisual is not null)
+            {
+                _bodyVisual.Rotation = direction.Angle();
+            }
+            UpdateBehavior(direction, distance, dt);
+        }
+        else if (_noiseTarget.HasValue)
+        {
+            UpdateInvestigate(dt);
+        }
+        else
+        {
+            UpdatePatrol(dt);
         }
 
-        UpdateBehavior(direction, distance, dt);
         Velocity += _knockback;
         _knockback = _knockback.MoveToward(Vector2.Zero, 850f * dt);
         MoveAndSlide();
+    }
+
+    public void HearNoise(Vector2 noisePosition, float radius)
+    {
+        if (State == EnemyState.Dead)
+        {
+            return;
+        }
+
+        if (GlobalPosition.DistanceTo(noisePosition) <= radius)
+        {
+            _noiseTarget = noisePosition;
+            if (State is EnemyState.Idle or EnemyState.Patrol)
+            {
+                State = EnemyState.Investigate;
+            }
+        }
     }
 
     public void ApplyKnockback(Vector2 impulse)
@@ -155,6 +201,63 @@ public abstract partial class EnemyBase : CharacterBody2D
         return HasLineOfSight(GlobalPosition + right * 52f) ? right : desiredDir;
     }
 
+    protected void UpdateInvestigate(float dt)
+    {
+        Vector2 target = _noiseTarget!.Value;
+        Vector2 toNoise = target - GlobalPosition;
+        float dist = toNoise.Length();
+        if (dist <= 28f)
+        {
+            _noiseTarget = null;
+            State = EnemyState.Patrol;
+            Velocity = Vector2.Zero;
+            return;
+        }
+
+        Vector2 dir = SteerAroundWalls(toNoise / dist);
+        if (_bodyVisual is not null)
+        {
+            _bodyVisual.Rotation = dir.Angle();
+        }
+        State = EnemyState.Investigate;
+        Velocity = dir * (MoveSpeed * 0.85f);
+    }
+
+    protected void UpdatePatrol(float dt)
+    {
+        if (_wanderWaitTimer > 0.0)
+        {
+            _wanderWaitTimer -= dt;
+            Velocity = Velocity.MoveToward(Vector2.Zero, 400f * dt);
+            State = EnemyState.Idle;
+            return;
+        }
+
+        Vector2 toWander = _wanderTarget - GlobalPosition;
+        float dist = toWander.Length();
+        if (dist <= 18f)
+        {
+            _wanderWaitTimer = GD.RandRange(1.2, 2.8);
+            PickNewWanderTarget();
+            return;
+        }
+
+        Vector2 dir = SteerAroundWalls(toWander / dist);
+        if (_bodyVisual is not null)
+        {
+            _bodyVisual.Rotation = dir.Angle();
+        }
+        State = EnemyState.Patrol;
+        Velocity = dir * PatrolSpeed;
+    }
+
+    private void PickNewWanderTarget()
+    {
+        float angle = (float)GD.RandRange(0, Mathf.Tau);
+        float radius = (float)GD.RandRange(30f, PatrolRadius);
+        _wanderTarget = _spawnPosition + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+    }
+
     protected abstract void UpdateBehavior(Vector2 directionToTarget, float distance, float dt);
 
     protected virtual void OnHealthChanged(float current, float max)
@@ -174,6 +277,10 @@ public abstract partial class EnemyBase : CharacterBody2D
             _bodyVisual.Modulate = new Color(2.2f, 1.3f, 1.3f, 1f);
             _flashTimer = 0.08;
         }
+        if (Target is not null)
+        {
+            _noiseTarget = Target.GlobalPosition;
+        }
     }
 
     protected virtual void OnDied()
@@ -188,6 +295,7 @@ public abstract partial class EnemyBase : CharacterBody2D
         }
         Animator?.PlayDeath();
         GameManager.Instance?.PlaySfx("enemy_die", 0.08f);
+        GameManager.Instance?.RecordKill();
         SpawnLootDrop();
         _corpseTimer = 2.0;
     }

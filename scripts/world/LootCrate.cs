@@ -57,9 +57,11 @@ public partial class LootCrate : Area2D
             ItemData item = LootItems[i];
             int qty = i < LootQuantities.Length ? LootQuantities[i] : 1;
             int leftover = inventory.AddItem(item, qty);
-            if (leftover < qty)
+            int taken = qty - leftover;
+            if (taken > 0)
             {
                 tookAnything = true;
+                ProjectHelix.Core.GameManager.Instance?.RecordLoot(taken);
             }
         }
 

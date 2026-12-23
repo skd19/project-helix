@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/controls/TouchJoystick.cs" id="2_joy"]
@@ -17,6 +17,12 @@ size = Vector2(260, 32)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_side"]
 size = Vector2(32, 220)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_h"]
+size = Vector2(1344, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_v"]
+size = Vector2(32, 960)
 
 [sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_barricade"]
 polygon = PackedVector2Array(-130, -16, 130, -16, 130, 16, -130, 16)
@@ -38,6 +44,60 @@ PrimaryTile = 3
 SecondaryTile = 2
 SecondaryChance = 0.2
 Seed = 777
+
+[node name="Boundaries" type="Node2D" parent="."]
+
+[node name="NorthBound" type="StaticBody2D" parent="Boundaries"]
+position = Vector2(0, -448)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Boundaries/NorthBound"]
+shape = SubResource("RectangleShape2D_bound_h")
+
+[node name="ColorRect" type="ColorRect" parent="Boundaries/NorthBound"]
+offset_left = -672.0
+offset_top = -16.0
+offset_right = 672.0
+offset_bottom = 16.0
+color = Color(0.22, 0.25, 0.29, 1)
+
+[node name="SouthBound" type="StaticBody2D" parent="Boundaries"]
+position = Vector2(0, 448)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Boundaries/SouthBound"]
+shape = SubResource("RectangleShape2D_bound_h")
+
+[node name="ColorRect" type="ColorRect" parent="Boundaries/SouthBound"]
+offset_left = -672.0
+offset_top = -16.0
+offset_right = 672.0
+offset_bottom = 16.0
+color = Color(0.22, 0.25, 0.29, 1)
+
+[node name="WestBound" type="StaticBody2D" parent="Boundaries"]
+position = Vector2(-656, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Boundaries/WestBound"]
+shape = SubResource("RectangleShape2D_bound_v")
+
+[node name="ColorRect" type="ColorRect" parent="Boundaries/WestBound"]
+offset_left = -16.0
+offset_top = -480.0
+offset_right = 16.0
+offset_bottom = 480.0
+color = Color(0.22, 0.25, 0.29, 1)
+
+[node name="EastBound" type="StaticBody2D" parent="Boundaries"]
+position = Vector2(656, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Boundaries/EastBound"]
+shape = SubResource("RectangleShape2D_bound_v")
+
+[node name="ColorRect" type="ColorRect" parent="Boundaries/EastBound"]
+offset_left = -16.0
+offset_top = -480.0
+offset_right = 16.0
+offset_bottom = 480.0
+color = Color(0.22, 0.25, 0.29, 1)
 
 [node name="BunkerLight" type="PointLight2D" parent="."]
 position = Vector2(0, -20)
@@ -120,7 +180,7 @@ layout_mode = 0
 offset_left = 24.0
 offset_top = 20.0
 offset_right = 312.0
-offset_bottom = 104.0
+offset_bottom = 114.0
 
 [node name="VBox" type="VBoxContainer" parent="TouchControls/HUD/HealthPanel"]
 layout_mode = 2
@@ -199,6 +259,31 @@ text = "BACKPACK"
 [node name="SlotsGrid" type="GridContainer" parent="TouchControls/HUD/BagPanel/VBox"]
 layout_mode = 2
 columns = 4
+
+[node name="HealButton" type="Button" parent="TouchControls/HUD"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 56.0
+offset_top = -272.0
+offset_right = 164.0
+offset_bottom = -224.0
+grow_vertical = 0
+disabled = true
+text = "HEAL (0)"
+
+[node name="DashButton" type="Button" parent="TouchControls/HUD"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 176.0
+offset_top = -272.0
+offset_right = 272.0
+offset_bottom = -224.0
+grow_vertical = 0
+text = "DASH"
 
 [node name="SwitchButton" type="Button" parent="TouchControls/HUD"]
 layout_mode = 1

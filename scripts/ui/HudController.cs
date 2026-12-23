@@ -49,15 +49,21 @@ public partial class HudController : Control
 
     private Button? _reloadButton;
     private Button? _switchButton;
+    private Button? _dashButton;
+    private Button? _healButton;
     private Button? _lootButton;
     private Button? _portalButton;
     private Button? _stashButton;
     private Button? _pauseButton;
+    private ProgressBar? _staminaBar;
 
     private PanelContainer? _stashPanel;
     private GridContainer? _stashGrid;
     private PanelContainer? _pausePanel;
     private PanelContainer? _gameOverPanel;
+    private PanelContainer? _summaryPanel;
+    private Label? _summaryStatsLabel;
+    private string _summaryTargetScene = "res://scenes/safe_zone.tscn";
 
     private HSlider? _volumeSlider;
     private HSlider? _joyScaleSlider;
@@ -84,10 +90,25 @@ public partial class HudController : Control
 
         _reloadButton = GetNodeOrNull<Button>("ReloadButton");
         _switchButton = GetNodeOrNull<Button>("SwitchButton");
+        _dashButton = GetNodeOrNull<Button>("DashButton");
+        _healButton = GetNodeOrNull<Button>("HealButton");
         _lootButton = GetNodeOrNull<Button>("LootButton");
         _portalButton = GetNodeOrNull<Button>("PortalButton");
         _stashButton = GetNodeOrNull<Button>("StashButton");
         _pauseButton = GetNodeOrNull<Button>("PauseButton");
+
+        // Add sleek stamina bar right under health bar
+        VBoxContainer hpVbox = GetNode<VBoxContainer>("HealthPanel/VBox");
+        _staminaBar = new ProgressBar
+        {
+            CustomMinimumSize = new Vector2(268, 8),
+            MaxValue = 100,
+            Value = 100,
+            ShowPercentage = false,
+            Modulate = new Color(0.95f, 0.78f, 0.25f, 1f)
+        };
+        hpVbox.AddChild(_staminaBar);
+        hpVbox.MoveChild(_staminaBar, 2);
 
         _bagButton.Pressed += OnBagButtonPressed;
         _bagPanel.Visible = false;
@@ -103,6 +124,16 @@ public partial class HudController : Control
         if (_switchButton is not null)
         {
             _switchButton.Pressed += () => _player?.RequestCycleWeapon();
+        }
+
+        if (_dashButton is not null)
+        {
+            _dashButton.Pressed += () => _player?.RequestDash();
+        }
+
+        if (_healButton is not null)
+        {
+            _healButton.Pressed += () => _player?.RequestQuickHeal();
         }
 
         if (_lootButton is not null)
@@ -136,6 +167,7 @@ public partial class HudController : Control
             _player.NearbyStashChanged += OnNearbyStashChanged;
             _player.StashOpenRequested += OpenStashPanel;
             _player.PlayerDied += OnPlayerDied;
+            _player.StaminaChanged += OnStaminaChanged;
 
             _health = _player.GetNodeOrNull<HealthComponent>("HealthComponent");
             if (_health is not null)
@@ -165,6 +197,17 @@ public partial class HudController : Control
         {
             GameManager.Instance.StashChanged += RefreshStash;
             GameManager.Instance.SettingsChanged += ApplyJoystickSettings;
+            GameManager.Instance.ExtractionCompleted += OnExtractionCompleted;
+
+            Node? sceneRoot = GetTree().CurrentScene;
+            if (sceneRoot?.Name == "Main")
+            {
+                GameManager.Instance.StartRaidTracking();
+            }
+            else
+            {
+                GameManager.Instance.StopRaidTracking();
+            }
         }
 
         ApplyJoystickSettings();
@@ -425,6 +468,31 @@ public partial class HudController : Control
         _healthLabel.Text = $"HP {Mathf.CeilToInt(current)} / {Mathf.CeilToInt(max)}";
     }
 
+    private void OnStaminaChanged(float current, float max)
+    {
+        if (_staminaBar is not null)
+        {
+            _staminaBar.MaxValue = max;
+            _staminaBar.Value = current;
+        }
+    }
+
+    private void OnExtractionCompleted(int kills, int lootCount, float elapsedSeconds, string targetScene)
+    {
+        _summaryTargetScene = string.IsNullOrEmpty(targetScene) ? "res://scenes/safe_zone.tscn" : targetScene;
+        if (_summaryStatsLabel is not null)
+        {
+            int mins = Mathf.FloorToInt(elapsedSeconds / 60f);
+            int secs = Mathf.FloorToInt(elapsedSeconds % 60f);
+            _summaryStatsLabel.Text = $"Enemies Defeated: {kills}\nItems Looted: {lootCount}\nTime Survived: {mins:00}:{secs:00}";
+        }
+        if (_summaryPanel is not null)
+        {
+            _summaryPanel.Visible = true;
+        }
+        GetTree().Paused = true;
+    }
+
     private void OnWeaponChanged(string weaponName, string ammoLabel, int slotIndex, int slotCount)
     {
         _activeWeaponName = weaponName;
@@ -532,6 +600,20 @@ public partial class HudController : Control
         }
 
         _bagButton.Text = $"BAG ({_inventory.Slots.Count}/{_inventory.Capacity})";
+
+        if (_healButton is not null)
+        {
+            int healCount = 0;
+            foreach (InventorySlot slot in _inventory.Slots)
+            {
+                if (slot.Item.HealAmount > 0f)
+                {
+                    healCount += slot.Quantity;
+                }
+            }
+            _healButton.Text = $"HEAL ({healCount})";
+            _healButton.Disabled = healCount <= 0;
+        }
 
         foreach (Node child in _slotsGrid.GetChildren())
         {

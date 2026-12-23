@@ -56,6 +56,7 @@ MaxHealth = 100.0
 RegenEnabled = true
 RegenDelay = 4.0
 RegenRate = 5.0
+InvulnerabilityDuration = 0.45
 
 [node name="InventoryComponent" type="Node" parent="."]
 script = ExtResource("4_inv")
