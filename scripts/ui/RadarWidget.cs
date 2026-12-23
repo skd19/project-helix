@@ -1,14 +1,13 @@
+using System.Collections.Generic;
 using Godot;
-using ProjectHelix.Core;
 using ProjectHelix.World;
 
 namespace ProjectHelix.UI;
 
 /// <summary>
 /// Lightweight _Draw()-based extraction compass & radar minimap.
-/// Zero extra render passes for smooth Android performance.
-/// Shows player facing arrow, cover blocks, green EXTRACT beacons, amber loot crates,
-/// and nearby red enemy blips.
+/// Caches static cover/portal references and throttles dynamic group scans to 0.18s
+/// for smooth Android performance with minimal GC pressure.
 /// </summary>
 public partial class RadarWidget : Control
 {
@@ -19,10 +18,15 @@ public partial class RadarWidget : Control
     public float RadarRange { get; set; } = 780f;
 
     [Export]
-    public float RefreshInterval { get; set; } = 0.08f;
+    public float RefreshInterval { get; set; } = 0.18f;
 
     private Node2D? _player;
     private double _refreshTimer;
+    private readonly List<Vector2> _coverPositions = new();
+    private readonly List<Vector2> _portalPositions = new();
+    private readonly List<Vector2> _lootPositions = new();
+    private readonly List<Vector2> _enemyPositions = new();
+    private bool _staticCached;
 
     public override void _Ready()
     {
@@ -37,7 +41,45 @@ public partial class RadarWidget : Control
         if (_refreshTimer <= 0.0)
         {
             _refreshTimer = RefreshInterval;
+            RefreshCaches();
             QueueRedraw();
+        }
+    }
+
+    private void RefreshCaches()
+    {
+        if (!_staticCached)
+        {
+            _coverPositions.Clear();
+            foreach (Node node in GetTree().GetNodesInGroup("cover"))
+            {
+                if (node is Node2D obs) _coverPositions.Add(obs.GlobalPosition);
+            }
+
+            _portalPositions.Clear();
+            foreach (Node node in GetTree().GetNodesInGroup("portals"))
+            {
+                if (node is Node2D portal) _portalPositions.Add(portal.GlobalPosition);
+            }
+            _staticCached = true;
+        }
+
+        _lootPositions.Clear();
+        foreach (Node node in GetTree().GetNodesInGroup("loot"))
+        {
+            if (node is LootCrate crate && !crate.IsLooted)
+            {
+                _lootPositions.Add(crate.GlobalPosition);
+            }
+        }
+
+        _enemyPositions.Clear();
+        foreach (Node node in GetTree().GetNodesInGroup("enemies"))
+        {
+            if (node is Node2D enemy)
+            {
+                _enemyPositions.Add(enemy.GlobalPosition);
+            }
         }
     }
 
@@ -46,10 +88,9 @@ public partial class RadarWidget : Control
         Vector2 center = Size * 0.5f;
         float radius = Mathf.Min(Size.X, Size.Y) * 0.5f - 4f;
 
-        // Radar background
         DrawCircle(center, radius, new Color(0.06f, 0.09f, 0.1f, 0.78f));
-        DrawArc(center, radius, 0f, Mathf.Tau, 40, new Color(0.38f, 0.52f, 0.46f, 0.85f), 2f, true);
-        DrawArc(center, radius * 0.5f, 0f, Mathf.Tau, 28, new Color(0.28f, 0.38f, 0.34f, 0.45f), 1f, true);
+        DrawArc(center, radius, 0f, Mathf.Tau, 32, new Color(0.38f, 0.52f, 0.46f, 0.85f), 2f, true);
+        DrawArc(center, radius * 0.5f, 0f, Mathf.Tau, 24, new Color(0.28f, 0.38f, 0.34f, 0.45f), 1f, true);
 
         _player ??= GetTree().GetFirstNodeInGroup("player") as Node2D;
         if (_player is null || !IsInstanceValid(_player))
@@ -60,38 +101,30 @@ public partial class RadarWidget : Control
         Vector2 pPos = _player.GlobalPosition;
         float scale = (radius - 6f) / RadarRange;
 
-        // Cover obstacles (subtle gray rects)
-        foreach (Node node in GetTree().GetNodesInGroup("cover"))
+        foreach (Vector2 pos in _coverPositions)
         {
-            if (node is not Node2D obs) continue;
-            Vector2 rel = (obs.GlobalPosition - pPos) * scale;
+            Vector2 rel = (pos - pPos) * scale;
             if (rel.Length() > radius - 6f) continue;
             DrawRect(new Rect2(center + rel - new Vector2(3, 3), new Vector2(6, 6)), new Color(0.5f, 0.5f, 0.48f, 0.65f));
         }
 
-        // Loot crates (amber dots)
-        foreach (Node node in GetTree().GetNodesInGroup("loot"))
+        foreach (Vector2 pos in _lootPositions)
         {
-            if (node is not LootCrate crate || crate.IsLooted) continue;
-            Vector2 rel = (crate.GlobalPosition - pPos) * scale;
+            Vector2 rel = (pos - pPos) * scale;
             if (rel.Length() > radius - 5f) continue;
             DrawCircle(center + rel, 2.8f, new Color(0.95f, 0.72f, 0.25f, 0.9f));
         }
 
-        // Enemies (red blips inside radar range)
-        foreach (Node node in GetTree().GetNodesInGroup("enemies"))
+        foreach (Vector2 pos in _enemyPositions)
         {
-            if (node is not Node2D enemy) continue;
-            Vector2 rel = (enemy.GlobalPosition - pPos) * scale;
+            Vector2 rel = (pos - pPos) * scale;
             if (rel.Length() > radius - 5f) continue;
             DrawCircle(center + rel, 3f, new Color(0.95f, 0.3f, 0.26f, 0.9f));
         }
 
-        // Extraction / Travel portals (green/cyan beacon clamped to edge so it acts as a compass!)
-        foreach (Node node in GetTree().GetNodesInGroup("portals"))
+        foreach (Vector2 pos in _portalPositions)
         {
-            if (node is not Node2D portal) continue;
-            Vector2 rel = (portal.GlobalPosition - pPos) * scale;
+            Vector2 rel = (pos - pPos) * scale;
             if (rel.Length() > radius - 6f)
             {
                 rel = rel.Normalized() * (radius - 6f);
@@ -99,7 +132,6 @@ public partial class RadarWidget : Control
             DrawCircle(center + rel, 4.5f, new Color(0.24f, 0.9f, 0.6f, 1f));
         }
 
-        // Player arrow at center
         Vector2 dir = Vector2.FromAngle(_player.Rotation);
         Vector2 perp = new(-dir.Y, dir.X);
         Vector2[] tri =

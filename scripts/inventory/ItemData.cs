@@ -44,10 +44,18 @@ public partial class ItemData : Resource
     [Export]
     public string WeaponPath { get; set; } = string.Empty;
 
+    private Texture2D? _cachedIcon;
+    private bool _iconLookedUp;
+
     public Texture2D? GetIconTexture()
     {
-        return string.IsNullOrEmpty(IconPath) || !ResourceLoader.Exists(IconPath)
-            ? null
-            : ResourceLoader.Load<Texture2D>(IconPath);
+        if (!_iconLookedUp)
+        {
+            _iconLookedUp = true;
+            _cachedIcon = string.IsNullOrEmpty(IconPath) || !ResourceLoader.Exists(IconPath)
+                ? null
+                : ResourceLoader.Load<Texture2D>(IconPath);
+        }
+        return _cachedIcon;
     }
 }

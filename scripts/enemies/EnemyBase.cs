@@ -74,6 +74,7 @@ public abstract partial class EnemyBase : CharacterBody2D
     private Vector2 _spawnPosition;
     private Vector2 _wanderTarget;
     private double _wanderWaitTimer;
+    private Vector2 _cachedSeparation;
 
     public override void _Ready()
     {
@@ -156,22 +157,22 @@ public abstract partial class EnemyBase : CharacterBody2D
             Blackboard.ExposureTime += dt;
         }
 
-        // Throttled tactical brain tick (saves raycasts & cover searches on Android)
+        // Throttled tactical brain tick (saves raycasts, group queries, and cover searches on Android)
         _thinkTimer -= delta;
         if (_thinkTimer <= 0.0)
         {
             _thinkTimer = EffectiveProfile.ThinkInterval;
             UpdatePerception();
+            _cachedSeparation = AiPerception.ComputeSeparation(GetTree(), this, EffectiveProfile.SeparationRadius);
             OnThinkTick(EffectiveProfile.ThinkInterval);
         }
 
         UpdateMovement(dt);
 
-        // Apply separation steering so enemies don't stack inside each other
+        // Apply cached separation steering (zero per-frame allocations)
         if (Velocity.LengthSquared() > 25f)
         {
-            Vector2 sep = AiPerception.ComputeSeparation(GetTree(), this, EffectiveProfile.SeparationRadius);
-            Velocity += sep * (EffectiveProfile.MoveSpeed * 0.45f);
+            Velocity += _cachedSeparation * (EffectiveProfile.MoveSpeed * 0.45f);
         }
 
         Velocity += _knockback;

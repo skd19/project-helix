@@ -223,11 +223,15 @@ public partial class Player : CharacterBody2D
             _fireCooldown -= delta;
         }
 
-        // Regenerate stamina when not dashing
+        // Regenerate stamina when not dashing (emit signal only on >=1.0 change)
         if (_dashTimer <= 0.0 && CurrentStamina < MaxStamina)
         {
+            float prev = CurrentStamina;
             CurrentStamina = Mathf.Min(MaxStamina, CurrentStamina + StaminaRegenRate * dt);
-            EmitSignal(SignalName.StaminaChanged, CurrentStamina, MaxStamina);
+            if (Mathf.FloorToInt(prev) != Mathf.FloorToInt(CurrentStamina) || CurrentStamina >= MaxStamina)
+            {
+                EmitSignal(SignalName.StaminaChanged, CurrentStamina, MaxStamina);
+            }
         }
 
         Vector2 moveInput = GetMoveInput();

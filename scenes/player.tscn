@@ -39,7 +39,7 @@ AnimatedSpritePath = NodePath("../AnimatedSprite2D")
 position = Vector2(30, 0)
 color = Color(1, 0.94, 0.8, 1)
 energy = 1.15
-shadow_enabled = true
+shadow_enabled = false
 texture = ExtResource("8_light")
 texture_scale = 2.6
 
