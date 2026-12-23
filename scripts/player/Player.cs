@@ -123,7 +123,34 @@ public partial class Player : CharacterBody2D
         }
 
         GameManager.Instance?.RestorePlayerState(this);
+        if (_weapon is not null)
+        {
+            _weapon.AttachmentsChanged += QueueRedraw;
+        }
+        ApplyAppearance();
         EmitSignal(SignalName.StaminaChanged, CurrentStamina, MaxStamina);
+    }
+
+    public void ApplyAppearance()
+    {
+        if (GameManager.Instance is null)
+        {
+            return;
+        }
+
+        var appearance = GameManager.Instance.Data.Appearance;
+        if (_sprite is not null && _flashTimer <= 0.0)
+        {
+            _sprite.Modulate = appearance.GetOutfitTint();
+        }
+        if (_health is not null)
+        {
+            _health.DamageReduction = appearance.GetDamageReduction();
+        }
+        if (_inventory is not null)
+        {
+            _inventory.Capacity = appearance.GetBackpackCapacity();
+        }
     }
 
     public override void _Draw()
@@ -133,10 +160,13 @@ public partial class Player : CharacterBody2D
             return;
         }
 
+        float length = AimLaserLength + (_weapon?.ActiveLaserLengthBonus ?? 0f);
+        Color laserColor = _weapon?.ActiveLaserColor ?? new Color(1f, 0.25f, 0.22f, 0.28f);
+
         Vector2 start = _muzzle.Position;
-        Vector2 end = start + new Vector2(AimLaserLength, 0f);
-        DrawLine(start, end, new Color(1f, 0.25f, 0.22f, 0.28f), 1.8f, true);
-        DrawCircle(end, 2.5f, new Color(1f, 0.3f, 0.26f, 0.45f));
+        Vector2 end = start + new Vector2(length, 0f);
+        DrawLine(start, end, laserColor, 1.8f, true);
+        DrawCircle(end, 2.5f, new Color(laserColor.R, laserColor.G, laserColor.B, 0.7f));
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -175,7 +205,7 @@ public partial class Player : CharacterBody2D
             _flashTimer -= delta;
             if (_flashTimer <= 0.0 && _sprite is not null)
             {
-                _sprite.Modulate = Colors.White;
+                _sprite.Modulate = GameManager.Instance?.Data.Appearance.GetOutfitTint() ?? Colors.White;
             }
         }
 
@@ -501,8 +531,9 @@ public partial class Player : CharacterBody2D
         GameManager.Instance?.PlaySfx("shoot", 0.07f);
         AddCameraShake(_weapon is { ActivePellets: > 1 } ? 5.5f : 2.5f);
 
-        // Alert nearby enemies to gunshot noise
-        GetTree().CallGroup("enemies", "HearNoise", GlobalPosition, 520f);
+        // Alert nearby enemies to gunshot noise (lowered by suppressor)
+        float noiseRadius = _weapon?.ActiveNoiseRadius ?? 520f;
+        GetTree().CallGroup("enemies", "HearNoise", GlobalPosition, noiseRadius);
 
         int pellets = _weapon?.ActivePellets ?? 1;
         float spreadRad = Mathf.DegToRad(_weapon?.ActiveSpreadDegrees ?? 2f);

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BlueprintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/BlueprintData.cs" id="1_bp"]
+
+[resource]
+script = ExtResource("1_bp")
+Id = "bp_ammo_9mm"
+DisplayName = "9mm Ammo x18"
+Description = "Craft 18 pistol rounds from Scrap Metal."
+Category = 0
+RequiredItemIds = PackedStringArray("scrap_metal")
+RequiredQuantities = PackedInt32Array(2)
+OutputItemPath = "res://data/items/ammo_9mm.tres"
+OutputQuantity = 18
+UnlockedByDefault = true

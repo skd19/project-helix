@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BlueprintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/BlueprintData.cs" id="1_bp"]
+
+[resource]
+script = ExtResource("1_bp")
+Id = "bp_suppressor"
+DisplayName = "Suppressor Mod"
+Description = "Craft and unlock the Suppressor muzzle mod (-55% noise)."
+Category = 2
+RequiredItemIds = PackedStringArray("scrap_metal")
+RequiredQuantities = PackedInt32Array(4)
+OutputAttachmentPath = "res://data/attachments/muzzle_suppressor.tres"
+UnlockedByDefault = true

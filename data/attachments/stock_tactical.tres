@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="WeaponAttachmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/WeaponAttachmentData.cs" id="1_att"]
+
+[resource]
+script = ExtResource("1_att")
+Id = "stock_tactical"
+DisplayName = "Tactical Stock"
+Slot = 5
+Description = "Faster reloads and tighter recoil recovery."
+SpreadDeltaDegrees = -1.2
+ReloadMultiplier = 0.85

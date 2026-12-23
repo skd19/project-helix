@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponAttachmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/WeaponAttachmentData.cs" id="1_att"]
+
+[resource]
+script = ExtResource("1_att")
+Id = "barrel_long"
+DisplayName = "Long Barrel"
+Slot = 1
+Description = "+6 DMG, +180 velocity, tighter spread; slightly slower fire rate."
+DamageDelta = 6.0
+SpreadDeltaDegrees = -1.8
+FireRateMultiplier = 1.08
+ProjectileSpeedDelta = 180.0

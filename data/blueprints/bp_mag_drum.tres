@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BlueprintData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/BlueprintData.cs" id="1_bp"]
+
+[resource]
+script = ExtResource("1_bp")
+Id = "bp_mag_drum"
+DisplayName = "Drum Mag Mod"
+Description = "Craft and unlock the Drum Mag (+18 capacity)."
+Category = 2
+RequiredItemIds = PackedStringArray("scrap_metal")
+RequiredQuantities = PackedInt32Array(5)
+OutputAttachmentPath = "res://data/attachments/mag_drum.tres"
+UnlockedByDefault = true

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="WeaponAttachmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/WeaponAttachmentData.cs" id="1_att"]
+
+[resource]
+script = ExtResource("1_att")
+Id = "mag_extended"
+DisplayName = "Extended Mag"
+Slot = 3
+Description = "+6 magazine capacity; +10% reload time."
+MagazineSizeDelta = 6
+ReloadMultiplier = 1.1

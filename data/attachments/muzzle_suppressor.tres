@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponAttachmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/WeaponAttachmentData.cs" id="1_att"]
+
+[resource]
+script = ExtResource("1_att")
+Id = "muzzle_suppressor"
+DisplayName = "Suppressor"
+Slot = 2
+Description = "-55% gunshot noise radius; slight velocity trade-off."
+DamageDelta = -1.0
+SpreadDeltaDegrees = -0.8
+ProjectileSpeedDelta = -70.0
+NoiseRadiusMultiplier = 0.45

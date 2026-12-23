@@ -35,6 +35,9 @@ public partial class HealthComponent : Node
     [Export]
     public float InvulnerabilityDuration { get; set; } = 0.0f;
 
+    [Export(PropertyHint.Range, "0.0,0.75,0.05")]
+    public float DamageReduction { get; set; } = 0.0f;
+
     public float CurrentHealth { get; private set; }
     public bool IsDead => CurrentHealth <= 0f;
     public bool IsInvulnerable => _invulnTimer > 0.0;
@@ -83,14 +86,15 @@ public partial class HealthComponent : Node
             return;
         }
 
-        CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
+        float mitigated = amount * (1f - Mathf.Clamp(DamageReduction, 0f, 0.75f));
+        CurrentHealth = Mathf.Max(0f, CurrentHealth - mitigated);
         _timeSinceLastDamage = 0.0;
         if (InvulnerabilityDuration > 0f)
         {
             _invulnTimer = InvulnerabilityDuration;
         }
 
-        EmitSignal(SignalName.Damaged, amount);
+        EmitSignal(SignalName.Damaged, mitigated);
         EmitSignal(SignalName.HealthChanged, CurrentHealth, MaxHealth);
 
         if (CurrentHealth <= 0f)

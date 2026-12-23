@@ -116,6 +116,36 @@ public partial class HudController : Control
         BuildBagActions();
         BuildOverlays();
 
+        CustomizationPanel customPanel = new();
+        AddChild(customPanel);
+        if (GetNodeOrNull<ProjectHelix.Player.Player>(PlayerPath) is { } p)
+        {
+            customPanel.Bind(p);
+        }
+
+        Button gearButton = new()
+        {
+            Text = "GEAR",
+            AnchorLeft = 1f,
+            AnchorRight = 1f,
+            OffsetLeft = -344f,
+            OffsetTop = 20f,
+            OffsetRight = -264f,
+            OffsetBottom = 62f
+        };
+        gearButton.Pressed += () =>
+        {
+            if (customPanel.Visible)
+            {
+                customPanel.Visible = false;
+            }
+            else
+            {
+                customPanel.OpenTab(1);
+            }
+        };
+        AddChild(gearButton);
+
         if (_reloadButton is not null)
         {
             _reloadButton.Pressed += () => _player?.RequestReload();

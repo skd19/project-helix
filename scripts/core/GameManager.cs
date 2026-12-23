@@ -3,6 +3,8 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using ProjectHelix.Components;
+using ProjectHelix.Crafting;
+using ProjectHelix.Customization;
 using ProjectHelix.Inventory;
 using ProjectHelix.Weapons;
 
@@ -20,6 +22,17 @@ public sealed class SaveData
     public List<string> WeaponPaths { get; set; } = new();
     public int ActiveWeaponIndex { get; set; } = 0;
     public Dictionary<string, int> Magazines { get; set; } = new();
+    public Dictionary<string, List<string>> WeaponAttachments { get; set; } = new();
+    public List<string> UnlockedAttachmentPaths { get; set; } = new()
+    {
+        "res://data/attachments/optic_red_dot.tres",
+        "res://data/attachments/barrel_long.tres",
+        "res://data/attachments/grip_vertical.tres",
+        "res://data/attachments/stock_tactical.tres",
+        "res://data/attachments/mag_extended.tres",
+        "res://data/attachments/laser_green.tres"
+    };
+    public PlayerAppearance Appearance { get; set; } = new();
     public List<SavedItemEntry> Backpack { get; set; } = new();
     public List<SavedItemEntry> Stash { get; set; } = new();
     public float MasterVolume { get; set; } = 0.8f;
@@ -170,6 +183,7 @@ public partial class GameManager : Node
                 .ToList();
             Data.ActiveWeaponIndex = weapon.ActiveSlotIndex;
             Data.Magazines = weapon.ExportMagazines();
+            Data.WeaponAttachments = weapon.ExportAttachments();
         }
 
         Data.Backpack.Clear();
@@ -216,10 +230,82 @@ public partial class GameManager : Node
             health.RestoreHealth(Data.Health);
         }
 
-        if (player.GetNodeOrNull<WeaponComponent>("WeaponComponent") is { } weapon && Data.WeaponPaths.Count > 0)
+        if (player.GetNodeOrNull<WeaponComponent>("WeaponComponent") is { } weapon)
         {
-            weapon.ImportState(Data.WeaponPaths, Data.ActiveWeaponIndex, Data.Magazines);
+            weapon.ImportState(Data.WeaponPaths, Data.ActiveWeaponIndex, Data.Magazines, Data.WeaponAttachments);
         }
+    }
+
+    public bool IsAttachmentUnlocked(string attachmentPath)
+        => Data.UnlockedAttachmentPaths.Contains(attachmentPath);
+
+    public void UnlockAttachment(string attachmentPath)
+    {
+        if (!string.IsNullOrEmpty(attachmentPath) && !Data.UnlockedAttachmentPaths.Contains(attachmentPath))
+        {
+            Data.UnlockedAttachmentPaths.Add(attachmentPath);
+            SaveToDisk();
+        }
+    }
+
+    public bool CanCraftBlueprint(BlueprintData bp, InventoryComponent inventory)
+    {
+        if (bp is null)
+        {
+            return false;
+        }
+
+        if (!string.IsNullOrEmpty(bp.OutputAttachmentPath) && IsAttachmentUnlocked(bp.OutputAttachmentPath))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < bp.RequiredItemIds.Length; i++)
+        {
+            int needed = i < bp.RequiredQuantities.Length ? bp.RequiredQuantities[i] : 1;
+            if (inventory.GetItemCount(bp.RequiredItemIds[i]) < needed)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public bool CraftBlueprint(BlueprintData bp, Node player)
+    {
+        InventoryComponent? inv = player.GetNodeOrNull<InventoryComponent>("InventoryComponent");
+        if (inv is null || !CanCraftBlueprint(bp, inv))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < bp.RequiredItemIds.Length; i++)
+        {
+            int needed = i < bp.RequiredQuantities.Length ? bp.RequiredQuantities[i] : 1;
+            inv.RemoveItem(bp.RequiredItemIds[i], needed);
+        }
+
+        if (!string.IsNullOrEmpty(bp.OutputAttachmentPath))
+        {
+            UnlockAttachment(bp.OutputAttachmentPath);
+            if (player.GetNodeOrNull<WeaponComponent>("WeaponComponent") is { } wpn
+                && ResourceLoader.Exists(bp.OutputAttachmentPath)
+                && ResourceLoader.Load<WeaponAttachmentData>(bp.OutputAttachmentPath) is { } att)
+            {
+                wpn.EquipAttachment(att);
+            }
+        }
+        else if (!string.IsNullOrEmpty(bp.OutputItemPath)
+            && ResourceLoader.Exists(bp.OutputItemPath)
+            && ResourceLoader.Load<ItemData>(bp.OutputItemPath) is { } item)
+        {
+            inv.AddItem(item, Mathf.Max(1, bp.OutputQuantity));
+        }
+
+        PlaySfx("loot", 0.04f);
+        SavePlayerState(player);
+        return true;
     }
 
     public void DepositSlotToStash(Node player, int backpackSlotIndex)

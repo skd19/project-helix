@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponAttachmentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/WeaponAttachmentData.cs" id="1_att"]
+
+[resource]
+script = ExtResource("1_att")
+Id = "laser_green"
+DisplayName = "Green Tac Laser"
+Slot = 6
+Description = "Longer green aim beam and tighter hip-fire spread."
+SpreadDeltaDegrees = -1.0
+LaserLengthDelta = 110.0
+OverridesLaserColor = true
+LaserColor = Color(0.25, 1.0, 0.42, 0.42)
