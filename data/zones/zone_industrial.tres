@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ZoneData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/ZoneData.cs" id="1_zone"]
+
+[resource]
+script = ExtResource("1_zone")
+Id = "industrial"
+DisplayName = "Industrial Yard"
+ScenePath = "res://scenes/industrial_zone.tscn"
+ThreatLevel = "HIGH"
+LootTier = "MILITARY"
+Description = "Dense concrete yard guarded by flanking raiders and runners. High-value weapons and ammo."
+AccentColor = Color(0.92, 0.45, 0.28, 1)

@@ -38,11 +38,12 @@ public sealed class SaveData
     public float MasterVolume { get; set; } = 0.8f;
     public float JoystickScale { get; set; } = 1.0f;
     public float JoystickOpacity { get; set; } = 0.85f;
+    public bool HapticsEnabled { get; set; } = true;
 }
 
 /// <summary>
 /// Autoload singleton persisting player state, Safe Zone stash, and settings to user://save.json.
-/// Also handles global SFX playback and zone/instance transitions.
+/// Also handles multi-channel SFX pooling, haptics, and zone/instance transitions.
 /// </summary>
 public partial class GameManager : Node
 {
@@ -53,6 +54,7 @@ public partial class GameManager : Node
     public delegate void StashChangedEventHandler();
 
     private const string SavePath = "user://save.json";
+    private const int SfxPoolSize = 6;
 
     public static GameManager? Instance { get; private set; }
 
@@ -67,7 +69,8 @@ public partial class GameManager : Node
     public float RaidElapsedSeconds { get; private set; }
     public bool TrackingRaidTime { get; private set; }
 
-    private AudioStreamPlayer _sfxPlayer = null!;
+    private readonly List<AudioStreamPlayer> _sfxPool = new();
+    private int _sfxNextIndex;
     private readonly Dictionary<string, AudioStream> _sfxCache = new();
 
     public override void _EnterTree()
@@ -78,8 +81,12 @@ public partial class GameManager : Node
 
     public override void _Ready()
     {
-        _sfxPlayer = new AudioStreamPlayer { Name = "SfxPlayer" };
-        AddChild(_sfxPlayer);
+        for (int i = 0; i < SfxPoolSize; i++)
+        {
+            AudioStreamPlayer player = new() { Name = $"SfxPlayer_{i}" };
+            AddChild(player);
+            _sfxPool.Add(player);
+        }
         ApplyAudioVolume();
     }
 
@@ -118,12 +125,21 @@ public partial class GameManager : Node
     {
         TrackingRaidTime = false;
         SavePlayerState(player);
+        PlayHaptic(60);
         EmitSignal(SignalName.ExtractionCompleted, RaidKills, RaidLootCount, RaidElapsedSeconds, targetScene);
+    }
+
+    public void PlayHaptic(int durationMs = 20)
+    {
+        if (Data.HapticsEnabled && OS.HasFeature("mobile"))
+        {
+            Input.VibrateHandheld(durationMs);
+        }
     }
 
     public void PlaySfx(string name, float pitchVariance = 0.06f)
     {
-        if (Data.MasterVolume <= 0.01f)
+        if (Data.MasterVolume <= 0.01f || _sfxPool.Count == 0)
         {
             return;
         }
@@ -143,9 +159,21 @@ public partial class GameManager : Node
             _sfxCache[path] = stream;
         }
 
-        _sfxPlayer.Stream = stream;
-        _sfxPlayer.PitchScale = 1f + (float)GD.RandRange(-pitchVariance, pitchVariance);
-        _sfxPlayer.Play();
+        // Prefer an idle player; otherwise cycle round-robin so overlapping shots sound punchy
+        AudioStreamPlayer? chosen = null;
+        for (int i = 0; i < _sfxPool.Count; i++)
+        {
+            if (!_sfxPool[i].Playing)
+            {
+                chosen = _sfxPool[i];
+                break;
+            }
+        }
+        chosen ??= _sfxPool[_sfxNextIndex++ % _sfxPool.Count];
+
+        chosen.Stream = stream;
+        chosen.PitchScale = 1f + (float)GD.RandRange(-pitchVariance, pitchVariance);
+        chosen.Play();
     }
 
     public void ApplySettings(float volume, float joystickScale, float joystickOpacity)

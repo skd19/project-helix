@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ZoneData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/ZoneData.cs" id="1_zone"]
+
+[resource]
+script = ExtResource("1_zone")
+Id = "outskirts"
+DisplayName = "Outskirts"
+ScenePath = "res://scenes/main.tscn"
+ThreatLevel = "LOW-MED"
+LootTier = "STANDARD"
+Description = "Abandoned roadside perimeter. Good for scrap, bandages, and starter weapons."
+AccentColor = Color(0.28, 0.78, 0.56, 1)

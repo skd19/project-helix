@@ -123,6 +123,78 @@ public partial class HudController : Control
             customPanel.Bind(p);
         }
 
+        // Lightweight extraction compass & minimap radar
+        RadarWidget radar = new()
+        {
+            PlayerPath = PlayerPath,
+            Position = new Vector2(24f, 128f),
+            Size = new Vector2(118f, 118f)
+        };
+        AddChild(radar);
+
+        // Quick Zone Deploy button in Safe Zone
+        if (GetTree().CurrentScene?.Name == "SafeZone")
+        {
+            PanelContainer deployPanel = new()
+            {
+                Visible = false,
+                AnchorLeft = 0.5f,
+                AnchorTop = 0.5f,
+                AnchorRight = 0.5f,
+                AnchorBottom = 0.5f,
+                OffsetLeft = -210f,
+                OffsetTop = -130f,
+                OffsetRight = 210f,
+                OffsetBottom = 130f
+            };
+            VBoxContainer dv = new();
+            dv.AddChild(new Label { Text = "DEPLOY TO RAID ZONE", HorizontalAlignment = HorizontalAlignment.Center });
+
+            string[] zonePaths =
+            [
+                "res://data/zones/zone_outskirts.tres",
+                "res://data/zones/zone_industrial.tres"
+            ];
+            foreach (string zp in zonePaths)
+            {
+                if (!ResourceLoader.Exists(zp) || ResourceLoader.Load<ProjectHelix.World.ZoneData>(zp) is not { } zd)
+                    continue;
+                Button zb = new()
+                {
+                    CustomMinimumSize = new Vector2(360, 56),
+                    Text = $"{zd.DisplayName}  [{zd.ThreatLevel} / {zd.LootTier}]\n{zd.Description}"
+                };
+                string target = zd.ScenePath;
+                zb.Pressed += () =>
+                {
+                    if (GameManager.Instance is not null && _player is not null)
+                    {
+                        GameManager.Instance.TravelToScene(target, _player);
+                    }
+                };
+                dv.AddChild(zb);
+            }
+
+            Button closeDeploy = new() { Text = "CLOSE" };
+            closeDeploy.Pressed += () => deployPanel.Visible = false;
+            dv.AddChild(closeDeploy);
+            deployPanel.AddChild(dv);
+            AddChild(deployPanel);
+
+            Button deployBtn = new()
+            {
+                Text = "DEPLOY",
+                AnchorLeft = 0.5f,
+                AnchorRight = 0.5f,
+                OffsetLeft = -56f,
+                OffsetTop = 52f,
+                OffsetRight = 56f,
+                OffsetBottom = 86f
+            };
+            deployBtn.Pressed += () => deployPanel.Visible = !deployPanel.Visible;
+            AddChild(deployBtn);
+        }
+
         Button gearButton = new()
         {
             Text = "GEAR",
@@ -230,7 +302,7 @@ public partial class HudController : Control
             GameManager.Instance.ExtractionCompleted += OnExtractionCompleted;
 
             Node? sceneRoot = GetTree().CurrentScene;
-            if (sceneRoot?.Name == "Main")
+            if (sceneRoot?.Name != "SafeZone" && sceneRoot?.Name != "TitleScreen")
             {
                 GameManager.Instance.StartRaidTracking();
             }

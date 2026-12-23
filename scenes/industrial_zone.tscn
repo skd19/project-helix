@@ -1,0 +1,466 @@
+[gd_scene load_steps=29 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://scripts/controls/TouchJoystick.cs" id="2_joy"]
+[ext_resource type="Script" path="res://scripts/ui/HudController.cs" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/zombie.tscn" id="4_zombie"]
+[ext_resource type="PackedScene" path="res://scenes/human_enemy.tscn" id="5_human"]
+[ext_resource type="PackedScene" path="res://scenes/loot_crate.tscn" id="6_crate"]
+[ext_resource type="Resource" path="res://data/items/bandage.tres" id="7_bandage"]
+[ext_resource type="Resource" path="res://data/items/ammo_9mm.tres" id="8_ammo"]
+[ext_resource type="Resource" path="res://data/items/scrap_metal.tres" id="9_scrap"]
+[ext_resource type="PackedScene" path="res://scenes/zone_portal.tscn" id="10_portal"]
+[ext_resource type="Script" path="res://scripts/world/ZoneFloorBuilder.cs" id="11_floor"]
+[ext_resource type="Texture2D" path="res://assets/tiles/world_tiles.png" id="12_tiles"]
+[ext_resource type="Resource" path="res://data/items/item_shotgun.tres" id="13_shotgun"]
+[ext_resource type="Resource" path="res://data/items/ammo_12g.tres" id="14_ammo12g"]
+[ext_resource type="Resource" path="res://data/items/item_rifle.tres" id="15_rifle"]
+[ext_resource type="Resource" path="res://data/items/ammo_556.tres" id="16_ammo556"]
+[ext_resource type="Resource" path="res://data/ai/zombie_runner.tres" id="17_runner"]
+[ext_resource type="Resource" path="res://data/ai/raider_flanker.tres" id="18_flanker"]
+[ext_resource type="Resource" path="res://data/ai/raider_rifleman.tres" id="19_rifleman"]
+[ext_resource type="Script" path="res://scripts/world/ZoneSpawner.cs" id="20_spawner"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
+size = Vector2(200, 36)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_crate"]
+size = Vector2(68, 68)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_v"]
+size = Vector2(36, 200)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_h"]
+size = Vector2(1856, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bound_v"]
+size = Vector2(32, 1344)
+
+[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_wall_h"]
+polygon = PackedVector2Array(-100, -18, 100, -18, 100, 18, -100, 18)
+
+[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_crate"]
+polygon = PackedVector2Array(-34, -34, 34, -34, 34, 34, -34, 34)
+
+[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_wall_v"]
+polygon = PackedVector2Array(-18, -100, 18, -100, 18, 100, -18, 100)
+
+[node name="IndustrialZone" type="Node2D"]
+
+[node name="AmbientMood" type="CanvasModulate" parent="."]
+color = Color(0.5, 0.52, 0.56, 1)
+
+[node name="GroundTiles" type="TileMapLayer" parent="."]
+script = ExtResource("11_floor")
+TilesTexture = ExtResource("12_tiles")
+HalfWidth = 14
+HalfHeight = 10
+PrimaryTile = 2
+SecondaryTile = 3
+SecondaryChance = 0.35
+Seed = 909
+
+[node name="Boundaries" type="Node2D" parent="."]
+
+[node name="NorthBound" type="StaticBody2D" parent="Boundaries"]
+position = Vector2(0, -640)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Boundaries/NorthBound"]
+shape = SubResource("RectangleShape2D_bound_h")
+
+[node name="ColorRect" type="ColorRect" parent="Boundaries/NorthBound"]
+offset_left = -928.0
+offset_top = -16.0
+offset_right = 928.0
+offset_bottom = 16.0
+color = Color(0.24, 0.25, 0.27, 1)
+
+[node name="SouthBound" type="StaticBody2D" parent="Boundaries"]
+position = Vector2(0, 640)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Boundaries/SouthBound"]
+shape = SubResource("RectangleShape2D_bound_h")
+
+[node name="ColorRect" type="ColorRect" parent="Boundaries/SouthBound"]
+offset_left = -928.0
+offset_top = -16.0
+offset_right = 928.0
+offset_bottom = 16.0
+color = Color(0.24, 0.25, 0.27, 1)
+
+[node name="WestBound" type="StaticBody2D" parent="Boundaries"]
+position = Vector2(-912, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Boundaries/WestBound"]
+shape = SubResource("RectangleShape2D_bound_v")
+
+[node name="ColorRect" type="ColorRect" parent="Boundaries/WestBound"]
+offset_left = -16.0
+offset_top = -672.0
+offset_right = 16.0
+offset_bottom = 672.0
+color = Color(0.24, 0.25, 0.27, 1)
+
+[node name="EastBound" type="StaticBody2D" parent="Boundaries"]
+position = Vector2(912, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Boundaries/EastBound"]
+shape = SubResource("RectangleShape2D_bound_v")
+
+[node name="ColorRect" type="ColorRect" parent="Boundaries/EastBound"]
+offset_left = -16.0
+offset_top = -672.0
+offset_right = 16.0
+offset_bottom = 672.0
+color = Color(0.24, 0.25, 0.27, 1)
+
+[node name="Obstacles" type="Node2D" parent="."]
+
+[node name="ContainerA" type="StaticBody2D" parent="Obstacles" groups=["cover"]]
+position = Vector2(-240, -180)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/ContainerA"]
+shape = SubResource("RectangleShape2D_wall_h")
+
+[node name="ColorRect" type="ColorRect" parent="Obstacles/ContainerA"]
+offset_left = -100.0
+offset_top = -18.0
+offset_right = 100.0
+offset_bottom = 18.0
+color = Color(0.46, 0.24, 0.2, 1)
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="Obstacles/ContainerA"]
+occluder = SubResource("OccluderPolygon2D_wall_h")
+
+[node name="ContainerB" type="StaticBody2D" parent="Obstacles" groups=["cover"]]
+position = Vector2(260, -140)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/ContainerB"]
+shape = SubResource("RectangleShape2D_wall_v")
+
+[node name="ColorRect" type="ColorRect" parent="Obstacles/ContainerB"]
+offset_left = -18.0
+offset_top = -100.0
+offset_right = 18.0
+offset_bottom = 100.0
+color = Color(0.24, 0.34, 0.44, 1)
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="Obstacles/ContainerB"]
+occluder = SubResource("OccluderPolygon2D_wall_v")
+
+[node name="CrateStack1" type="StaticBody2D" parent="Obstacles" groups=["cover"]]
+position = Vector2(-280, 180)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CrateStack1"]
+shape = SubResource("RectangleShape2D_crate")
+
+[node name="ColorRect" type="ColorRect" parent="Obstacles/CrateStack1"]
+offset_left = -34.0
+offset_top = -34.0
+offset_right = 34.0
+offset_bottom = 34.0
+color = Color(0.42, 0.36, 0.26, 1)
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="Obstacles/CrateStack1"]
+occluder = SubResource("OccluderPolygon2D_crate")
+
+[node name="CrateStack2" type="StaticBody2D" parent="Obstacles" groups=["cover"]]
+position = Vector2(220, 200)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/CrateStack2"]
+shape = SubResource("RectangleShape2D_wall_h")
+
+[node name="ColorRect" type="ColorRect" parent="Obstacles/CrateStack2"]
+offset_left = -100.0
+offset_top = -18.0
+offset_right = 100.0
+offset_bottom = 18.0
+color = Color(0.36, 0.38, 0.34, 1)
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="Obstacles/CrateStack2"]
+occluder = SubResource("OccluderPolygon2D_wall_h")
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="ExtractPortal" parent="Portals" instance=ExtResource("10_portal")]
+position = Vector2(0, 240)
+TargetScenePath = "res://scenes/safe_zone.tscn"
+PortalLabel = "EXTRACT"
+PortalColor = Color(0.24, 0.78, 0.56, 0.9)
+ExtractionHoldSeconds = 3.0
+ShowSummaryOnComplete = true
+
+[node name="Loot" type="Node2D" parent="."]
+
+[node name="MilitaryCrate" parent="Loot" instance=ExtResource("6_crate")]
+position = Vector2(360, -240)
+LootItems = [ExtResource("15_rifle"), ExtResource("16_ammo556"), ExtResource("7_bandage")]
+LootQuantities = PackedInt32Array(1, 36, 2)
+
+[node name="HeavyCrate" parent="Loot" instance=ExtResource("6_crate")]
+position = Vector2(-390, -80)
+LootItems = [ExtResource("13_shotgun"), ExtResource("14_ammo12g"), ExtResource("9_scrap")]
+LootQuantities = PackedInt32Array(1, 16, 6)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="RaiderFlanker1" parent="Enemies" instance=ExtResource("5_human")]
+position = Vector2(360, -60)
+Profile = ExtResource("18_flanker")
+
+[node name="RaiderRifle1" parent="Enemies" instance=ExtResource("5_human")]
+position = Vector2(-420, -220)
+Profile = ExtResource("19_rifleman")
+
+[node name="Runner1" parent="Enemies" instance=ExtResource("4_zombie")]
+position = Vector2(320, 280)
+Profile = ExtResource("17_runner")
+
+[node name="Runner2" parent="Enemies" instance=ExtResource("4_zombie")]
+position = Vector2(-380, 260)
+Profile = ExtResource("17_runner")
+
+[node name="ZoneSpawner" type="Node2D" parent="."]
+script = ExtResource("20_spawner")
+LootCrateScene = ExtResource("6_crate")
+LootPool = [ExtResource("7_bandage"), ExtResource("8_ammo"), ExtResource("14_ammo12g"), ExtResource("16_ammo556"), ExtResource("9_scrap")]
+BonusCrateCount = 2
+ZombieScene = ExtResource("4_zombie")
+RaiderScene = ExtResource("5_human")
+ZombieProfiles = [ExtResource("17_runner")]
+RaiderProfiles = [ExtResource("18_flanker"), ExtResource("19_rifleman")]
+BonusZombies = 1
+BonusRaiders = 1
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+MoveJoystick = NodePath("../TouchControls/MoveJoystick")
+AimJoystick = NodePath("../TouchControls/AimJoystick")
+
+[node name="TouchControls" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="Control" parent="TouchControls"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_hud")
+PlayerPath = NodePath("../../Player")
+
+[node name="HealthPanel" type="PanelContainer" parent="TouchControls/HUD"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 312.0
+offset_bottom = 114.0
+
+[node name="VBox" type="VBoxContainer" parent="TouchControls/HUD/HealthPanel"]
+layout_mode = 2
+
+[node name="HealthLabel" type="Label" parent="TouchControls/HUD/HealthPanel/VBox"]
+layout_mode = 2
+text = "HP 100 / 100"
+
+[node name="HealthBar" type="ProgressBar" parent="TouchControls/HUD/HealthPanel/VBox"]
+custom_minimum_size = Vector2(268, 18)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="AmmoLabel" type="Label" parent="TouchControls/HUD/HealthPanel/VBox"]
+layout_mode = 2
+text = "9mm Pistol [9mm]: 12/12 (0)"
+
+[node name="ZoneLabel" type="Label" parent="TouchControls/HUD"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -160.0
+offset_top = 20.0
+offset_right = 160.0
+offset_bottom = 46.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 15
+text = "RAID ZONE: INDUSTRIAL YARD"
+horizontal_alignment = 1
+
+[node name="PauseButton" type="Button" parent="TouchControls/HUD"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -256.0
+offset_top = 20.0
+offset_right = -176.0
+offset_bottom = 62.0
+grow_horizontal = 0
+text = "PAUSE"
+
+[node name="BagButton" type="Button" parent="TouchControls/HUD"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -168.0
+offset_top = 20.0
+offset_right = -24.0
+offset_bottom = 62.0
+grow_horizontal = 0
+text = "BAG (0/12)"
+
+[node name="BagPanel" type="PanelContainer" parent="TouchControls/HUD"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -468.0
+offset_top = 72.0
+offset_right = -24.0
+offset_bottom = 340.0
+grow_horizontal = 0
+
+[node name="VBox" type="VBoxContainer" parent="TouchControls/HUD/BagPanel"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="TouchControls/HUD/BagPanel/VBox"]
+layout_mode = 2
+text = "BACKPACK"
+
+[node name="SlotsGrid" type="GridContainer" parent="TouchControls/HUD/BagPanel/VBox"]
+layout_mode = 2
+columns = 4
+
+[node name="HealButton" type="Button" parent="TouchControls/HUD"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 56.0
+offset_top = -272.0
+offset_right = 164.0
+offset_bottom = -224.0
+grow_vertical = 0
+disabled = true
+text = "HEAL (0)"
+
+[node name="DashButton" type="Button" parent="TouchControls/HUD"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 176.0
+offset_top = -272.0
+offset_right = 272.0
+offset_bottom = -224.0
+grow_vertical = 0
+text = "DASH"
+
+[node name="SwitchButton" type="Button" parent="TouchControls/HUD"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -316.0
+offset_top = -272.0
+offset_right = -196.0
+offset_bottom = -224.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "WPN"
+
+[node name="ReloadButton" type="Button" parent="TouchControls/HUD"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -188.0
+offset_top = -272.0
+offset_right = -68.0
+offset_bottom = -224.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "RELOAD"
+
+[node name="LootButton" type="Button" parent="TouchControls/HUD"]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -324.0
+offset_top = -204.0
+offset_right = -220.0
+offset_bottom = -152.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "LOOT"
+
+[node name="PortalButton" type="Button" parent="TouchControls/HUD"]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -324.0
+offset_top = -140.0
+offset_right = -220.0
+offset_bottom = -88.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "EXTRACT"
+
+[node name="StashButton" type="Button" parent="TouchControls/HUD"]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -324.0
+offset_top = -76.0
+offset_right = -220.0
+offset_bottom = -24.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "STASH"
+
+[node name="MoveJoystick" type="Control" parent="TouchControls"]
+layout_mode = 3
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 48.0
+offset_top = -208.0
+offset_right = 208.0
+offset_bottom = -48.0
+grow_vertical = 0
+script = ExtResource("2_joy")
+
+[node name="AimJoystick" type="Control" parent="TouchControls"]
+layout_mode = 3
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -208.0
+offset_top = -208.0
+offset_right = -48.0
+offset_bottom = -48.0
+grow_horizontal = 0
+grow_vertical = 0
+script = ExtResource("2_joy")
+KnobActiveColor = Color(0.95, 0.35, 0.28, 0.85)
