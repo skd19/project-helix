@@ -1,9 +1,12 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/Player.cs" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/projectile.tscn" id="2_proj"]
 [ext_resource type="Script" path="res://scripts/components/HealthComponent.cs" id="3_health"]
 [ext_resource type="Script" path="res://scripts/inventory/InventoryComponent.cs" id="4_inv"]
+[ext_resource type="Script" path="res://scripts/weapons/WeaponComponent.cs" id="5_weapon"]
+[ext_resource type="Script" path="res://scripts/components/SpriteSheetAnimator.cs" id="6_anim"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player_sheet.png" id="7_sheet"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 18.0
@@ -17,20 +20,20 @@ ProjectileScene = ExtResource("2_proj")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_body")
 
-[node name="BodyVisual" type="Polygon2D" parent="."]
-color = Color(0.28, 0.62, 0.45, 1)
-polygon = PackedVector2Array(-14, -14, 14, -14, 18, 0, 14, 14, -14, 14)
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(1.15, 1.15)
 
-[node name="BackpackVisual" type="Polygon2D" parent="."]
-color = Color(0.45, 0.33, 0.22, 1)
-polygon = PackedVector2Array(-22, -10, -13, -10, -13, 10, -22, 10)
-
-[node name="WeaponVisual" type="Polygon2D" parent="."]
-color = Color(0.2, 0.22, 0.24, 1)
-polygon = PackedVector2Array(8, -3, 30, -3, 30, 3, 8, 3)
+[node name="SpriteSheetAnimator" type="Node" parent="."]
+script = ExtResource("6_anim")
+Sheet = ExtResource("7_sheet")
+FrameSize = 64
+IdleFps = 3.0
+WalkFps = 8.0
+AnimatedSpritePath = NodePath("../AnimatedSprite2D")
 
 [node name="Muzzle" type="Marker2D" parent="."]
-position = Vector2(32, 0)
+position = Vector2(36, 0)
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position_smoothing_enabled = true
@@ -46,3 +49,10 @@ RegenRate = 5.0
 [node name="InventoryComponent" type="Node" parent="."]
 script = ExtResource("4_inv")
 Capacity = 12
+
+[node name="WeaponComponent" type="Node" parent="."]
+script = ExtResource("5_weapon")
+AmmoItemId = "ammo_9mm"
+MagazineSize = 12
+ReloadDuration = 1.4
+AutoReloadWhenEmpty = true

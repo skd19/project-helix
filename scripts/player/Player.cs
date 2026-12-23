@@ -1,15 +1,23 @@
 using Godot;
 using ProjectHelix.Controls;
+using ProjectHelix.Core;
 using ProjectHelix.Weapons;
+using ProjectHelix.World;
 
 namespace ProjectHelix.Player;
 
 /// <summary>
-/// Top-down 2D twin-stick player controller.
-/// Reads from on-screen VirtualJoysticks on Android, with WASD/mouse and gamepad fallbacks for desktop testing.
+/// Top-down 2D twin-stick player controller with weapon magazine/reloading,
+/// touch interaction hooks for loot crates and zone portals, and state persistence.
 /// </summary>
 public partial class Player : CharacterBody2D
 {
+    [Signal]
+    public delegate void NearbyLootChangedEventHandler(bool available);
+
+    [Signal]
+    public delegate void NearbyPortalChangedEventHandler(bool available, string label);
+
     [ExportGroup("Movement")]
     [Export]
     public float MoveSpeed { get; set; } = 260f;
@@ -41,11 +49,24 @@ public partial class Player : CharacterBody2D
     public bool UseMouseAimOnDesktop { get; set; } = true;
 
     private Marker2D _muzzle = null!;
+    private WeaponComponent? _weapon;
     private double _fireCooldown;
+    private LootCrate? _nearbyLootCrate;
+    private ZonePortal? _nearbyPortal;
 
     public override void _Ready()
     {
         _muzzle = GetNode<Marker2D>("Muzzle");
+        _weapon = GetNodeOrNull<WeaponComponent>("WeaponComponent");
+        GameManager.Instance?.RestorePlayerState(this);
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (@event.IsActionPressed("reload"))
+        {
+            RequestReload();
+        }
     }
 
     public override void _PhysicsProcess(double delta)
@@ -69,6 +90,57 @@ public partial class Player : CharacterBody2D
         }
     }
 
+    public void RequestReload()
+    {
+        _weapon?.TryReload();
+    }
+
+    public void RequestLoot()
+    {
+        if (_nearbyLootCrate is not null && IsInstanceValid(_nearbyLootCrate))
+        {
+            _nearbyLootCrate.TryLoot(this);
+        }
+    }
+
+    public void RequestPortalTravel()
+    {
+        if (_nearbyPortal is not null && IsInstanceValid(_nearbyPortal))
+        {
+            _nearbyPortal.Activate(this);
+        }
+    }
+
+    public void SetNearbyLootCrate(LootCrate crate)
+    {
+        _nearbyLootCrate = crate;
+        EmitSignal(SignalName.NearbyLootChanged, true);
+    }
+
+    public void ClearNearbyLootCrate(LootCrate crate)
+    {
+        if (_nearbyLootCrate == crate)
+        {
+            _nearbyLootCrate = null;
+            EmitSignal(SignalName.NearbyLootChanged, false);
+        }
+    }
+
+    public void SetNearbyPortal(ZonePortal portal)
+    {
+        _nearbyPortal = portal;
+        EmitSignal(SignalName.NearbyPortalChanged, true, portal.PortalLabel);
+    }
+
+    public void ClearNearbyPortal(ZonePortal portal)
+    {
+        if (_nearbyPortal == portal)
+        {
+            _nearbyPortal = null;
+            EmitSignal(SignalName.NearbyPortalChanged, false, string.Empty);
+        }
+    }
+
     private Vector2 GetMoveInput()
     {
         if (MoveJoystick is { IsActive: true })
@@ -82,7 +154,6 @@ public partial class Player : CharacterBody2D
             return keyboard;
         }
 
-        // Gamepad left stick fallback
         Vector2 pad = new(
             Input.GetJoyAxis(0, JoyAxis.LeftX),
             Input.GetJoyAxis(0, JoyAxis.LeftY)
@@ -92,7 +163,6 @@ public partial class Player : CharacterBody2D
 
     private (Vector2 Direction, bool WantsToFire) GetAimInput()
     {
-        // Priority 1: On-screen right virtual joystick (Android touch)
         if (AimJoystick is { IsActive: true })
         {
             Vector2 aim = AimJoystick.Output;
@@ -103,7 +173,6 @@ public partial class Player : CharacterBody2D
             return (Vector2.Zero, false);
         }
 
-        // Priority 2: Gamepad right stick
         Vector2 padAim = new(
             Input.GetJoyAxis(0, JoyAxis.RightX),
             Input.GetJoyAxis(0, JoyAxis.RightY)
@@ -113,7 +182,6 @@ public partial class Player : CharacterBody2D
             return (padAim.Normalized(), padAim.Length() >= AimFireThreshold);
         }
 
-        // Priority 3: Desktop mouse aim + left click fire
         if (UseMouseAimOnDesktop && !OS.HasFeature("mobile"))
         {
             Vector2 toMouse = GetGlobalMousePosition() - GlobalPosition;
@@ -149,6 +217,11 @@ public partial class Player : CharacterBody2D
     private void Fire(Vector2 direction)
     {
         if (ProjectileScene is null || direction.LengthSquared() <= 0.001f)
+        {
+            return;
+        }
+
+        if (_weapon is not null && !_weapon.TryConsumeRound())
         {
             return;
         }

@@ -68,6 +68,24 @@ public partial class InventoryComponent : Node
         return remaining;
     }
 
+    public int GetItemCount(string itemId)
+    {
+        if (string.IsNullOrEmpty(itemId))
+        {
+            return 0;
+        }
+
+        int total = 0;
+        foreach (InventorySlot slot in _slots)
+        {
+            if (slot.Item.Id == itemId)
+            {
+                total += slot.Quantity;
+            }
+        }
+        return total;
+    }
+
     public bool RemoveItem(string itemId, int quantity = 1)
     {
         if (string.IsNullOrEmpty(itemId) || quantity <= 0)

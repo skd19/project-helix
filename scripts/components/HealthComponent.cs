@@ -101,4 +101,11 @@ public partial class HealthComponent : Node
         _timeSinceLastDamage = RegenDelay;
         EmitSignal(SignalName.HealthChanged, CurrentHealth, MaxHealth);
     }
+
+    public void RestoreHealth(float value)
+    {
+        CurrentHealth = Mathf.Clamp(value, 1f, MaxHealth);
+        _timeSinceLastDamage = RegenDelay;
+        EmitSignal(SignalName.HealthChanged, CurrentHealth, MaxHealth);
+    }
 }

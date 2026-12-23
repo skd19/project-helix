@@ -68,6 +68,7 @@ public partial class LootCrate : Area2D
             IsLooted = true;
             _prompt.Visible = false;
             _boxVisual.Color = new Color(0.28f, 0.25f, 0.22f, 0.7f);
+            player.Call("ClearNearbyLootCrate", this);
             return true;
         }
 
@@ -80,6 +81,10 @@ public partial class LootCrate : Area2D
         {
             _nearbyPlayer = body;
             _prompt.Visible = !IsLooted;
+            if (!IsLooted)
+            {
+                body.Call("SetNearbyLootCrate", this);
+            }
         }
     }
 
@@ -89,6 +94,7 @@ public partial class LootCrate : Area2D
         {
             _nearbyPlayer = null;
             _prompt.Visible = false;
+            body.Call("ClearNearbyLootCrate", this);
         }
     }
 }
