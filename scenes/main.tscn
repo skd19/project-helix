@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/controls/TouchJoystick.cs" id="2_joy"]
@@ -17,6 +17,8 @@
 [ext_resource type="Resource" path="res://data/items/ammo_12g.tres" id="15_ammo12g"]
 [ext_resource type="Resource" path="res://data/items/item_rifle.tres" id="16_rifle"]
 [ext_resource type="Resource" path="res://data/items/ammo_556.tres" id="17_ammo556"]
+[ext_resource type="Resource" path="res://data/ai/zombie_runner.tres" id="18_runner"]
+[ext_resource type="Resource" path="res://data/ai/raider_flanker.tres" id="19_flanker"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
 size = Vector2(180, 36)
@@ -113,7 +115,7 @@ color = Color(0.22, 0.21, 0.19, 1)
 
 [node name="Obstacles" type="Node2D" parent="."]
 
-[node name="NorthWall" type="StaticBody2D" parent="Obstacles"]
+[node name="NorthWall" type="StaticBody2D" parent="Obstacles" groups=["cover"]]
 position = Vector2(0, -220)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/NorthWall"]
@@ -129,7 +131,7 @@ color = Color(0.32, 0.3, 0.27, 1)
 [node name="LightOccluder2D" type="LightOccluder2D" parent="Obstacles/NorthWall"]
 occluder = SubResource("OccluderPolygon2D_wall_h")
 
-[node name="EastCrate" type="StaticBody2D" parent="Obstacles"]
+[node name="EastCrate" type="StaticBody2D" parent="Obstacles" groups=["cover"]]
 position = Vector2(220, 60)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/EastCrate"]
@@ -145,7 +147,7 @@ color = Color(0.42, 0.34, 0.24, 1)
 [node name="LightOccluder2D" type="LightOccluder2D" parent="Obstacles/EastCrate"]
 occluder = SubResource("OccluderPolygon2D_crate")
 
-[node name="WestWall" type="StaticBody2D" parent="Obstacles"]
+[node name="WestWall" type="StaticBody2D" parent="Obstacles" groups=["cover"]]
 position = Vector2(-240, 40)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/WestWall"]
@@ -161,7 +163,7 @@ color = Color(0.32, 0.3, 0.27, 1)
 [node name="LightOccluder2D" type="LightOccluder2D" parent="Obstacles/WestWall"]
 occluder = SubResource("OccluderPolygon2D_wall_v")
 
-[node name="NorthEastCover" type="StaticBody2D" parent="Obstacles"]
+[node name="NorthEastCover" type="StaticBody2D" parent="Obstacles" groups=["cover"]]
 position = Vector2(460, -280)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/NorthEastCover"]
@@ -177,7 +179,7 @@ color = Color(0.32, 0.3, 0.27, 1)
 [node name="LightOccluder2D" type="LightOccluder2D" parent="Obstacles/NorthEastCover"]
 occluder = SubResource("OccluderPolygon2D_wall_h")
 
-[node name="SouthWestCover" type="StaticBody2D" parent="Obstacles"]
+[node name="SouthWestCover" type="StaticBody2D" parent="Obstacles" groups=["cover"]]
 position = Vector2(-460, 280)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/SouthWestCover"]
@@ -230,12 +232,14 @@ position = Vector2(-360, -120)
 
 [node name="Zombie3" parent="Enemies" instance=ExtResource("4_zombie")]
 position = Vector2(-520, 210)
+Profile = ExtResource("18_runner")
 
 [node name="Raider1" parent="Enemies" instance=ExtResource("5_human")]
 position = Vector2(380, 110)
 
 [node name="Raider2" parent="Enemies" instance=ExtResource("5_human")]
 position = Vector2(460, -210)
+Profile = ExtResource("19_flanker")
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 MoveJoystick = NodePath("../TouchControls/MoveJoystick")

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="AiProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ai/AiProfile.cs" id="1_ai"]
+
+[resource]
+script = ExtResource("1_ai")
+ProfileName = "Raider Rifleman"
+Archetype = 1
+Personality = 2
+VisionRange = 480.0
+VisionConeDegrees = 125.0
+ProximitySenseRange = 95.0
+HearingRange = 580.0
+MemoryDuration = 8.0
+AlertAlliesRadius = 360.0
+ReactionTime = 0.35
+MoveSpeed = 148.0
+PatrolSpeed = 58.0
+PatrolRadius = 150.0
+ThinkInterval = 0.16
+SeparationRadius = 48.0
+AttackRange = 410.0
+PreferredRange = 260.0
+RetreatRange = 150.0
+AttackDamage = 10.0
+AttackCooldown = 0.24
+MagazineSize = 9
+ReloadDuration = 1.9
+BurstCount = 3
+BurstCooldown = 1.25
+AimSpreadDegrees = 9.5
+ProjectileSpeed = 560.0
+UsesCover = true
+CoverSearchRadius = 380.0
+RetreatHealthRatio = 0.35
+SuppressionThreshold = 0.4

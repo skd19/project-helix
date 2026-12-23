@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/ZombieEnemy.cs" id="1_zombie"]
 [ext_resource type="Script" path="res://scripts/components/HealthComponent.cs" id="2_health"]
@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://data/items/ammo_9mm.tres" id="6_ammo"]
 [ext_resource type="Resource" path="res://data/items/bandage.tres" id="7_band"]
 [ext_resource type="Resource" path="res://data/items/scrap_metal.tres" id="8_scrap"]
+[ext_resource type="Resource" path="res://data/ai/zombie_shambler.tres" id="9_profile"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 16.0
@@ -16,11 +17,7 @@ radius = 16.0
 collision_layer = 8
 collision_mask = 11
 script = ExtResource("1_zombie")
-MoveSpeed = 105.0
-DetectionRange = 360.0
-AttackRange = 42.0
-AttackDamage = 12.0
-AttackCooldown = 1.0
+Profile = ExtResource("9_profile")
 LootDropScene = ExtResource("5_drop")
 DropPool = [ExtResource("6_ammo"), ExtResource("7_band"), ExtResource("8_scrap")]
 

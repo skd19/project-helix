@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="AiProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ai/AiProfile.cs" id="1_ai"]
+
+[resource]
+script = ExtResource("1_ai")
+ProfileName = "Raider Flanker"
+Archetype = 1
+Personality = 0
+VisionRange = 460.0
+VisionConeDegrees = 135.0
+ProximitySenseRange = 105.0
+HearingRange = 600.0
+MemoryDuration = 9.5
+AlertAlliesRadius = 360.0
+ReactionTime = 0.28
+MoveSpeed = 172.0
+PatrolSpeed = 70.0
+PatrolRadius = 170.0
+ThinkInterval = 0.14
+SeparationRadius = 48.0
+AttackRange = 370.0
+PreferredRange = 200.0
+RetreatRange = 120.0
+AttackDamage = 9.0
+AttackCooldown = 0.2
+MagazineSize = 12
+ReloadDuration = 1.65
+BurstCount = 4
+BurstCooldown = 1.0
+AimSpreadDegrees = 11.5
+ProjectileSpeed = 540.0
+UsesCover = true
+CoverSearchRadius = 320.0
+RetreatHealthRatio = 0.28
+SuppressionThreshold = 0.65

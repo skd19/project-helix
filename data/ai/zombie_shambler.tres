@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AiProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ai/AiProfile.cs" id="1_ai"]
+
+[resource]
+script = ExtResource("1_ai")
+ProfileName = "Zombie Shambler"
+Archetype = 0
+Personality = 0
+VisionRange = 360.0
+VisionConeDegrees = 140.0
+ProximitySenseRange = 110.0
+HearingRange = 540.0
+MemoryDuration = 7.0
+AlertAlliesRadius = 260.0
+ReactionTime = 0.2
+MoveSpeed = 108.0
+PatrolSpeed = 42.0
+PatrolRadius = 120.0
+ThinkInterval = 0.18
+SeparationRadius = 46.0
+AttackRange = 42.0
+AttackDamage = 12.0
+AttackCooldown = 1.0
+UsesCover = false
+LungeSpeed = 240.0
+LungeDuration = 0.2

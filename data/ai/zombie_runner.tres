@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AiProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ai/AiProfile.cs" id="1_ai"]
+
+[resource]
+script = ExtResource("1_ai")
+ProfileName = "Zombie Runner"
+Archetype = 0
+Personality = 0
+VisionRange = 430.0
+VisionConeDegrees = 160.0
+ProximitySenseRange = 130.0
+HearingRange = 620.0
+MemoryDuration = 9.0
+AlertAlliesRadius = 320.0
+ReactionTime = 0.12
+MoveSpeed = 175.0
+PatrolSpeed = 68.0
+PatrolRadius = 180.0
+ThinkInterval = 0.14
+SeparationRadius = 44.0
+AttackRange = 44.0
+AttackDamage = 10.0
+AttackCooldown = 0.78
+UsesCover = false
+LungeSpeed = 320.0
+LungeDuration = 0.24
