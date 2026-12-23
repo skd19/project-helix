@@ -1,0 +1,97 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://scripts/controls/TouchJoystick.cs" id="2_joy"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
+size = Vector2(180, 36)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_crate"]
+size = Vector2(64, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_v"]
+size = Vector2(36, 180)
+
+[node name="Main" type="Node2D"]
+
+[node name="Ground" type="ColorRect" parent="."]
+offset_left = -1200.0
+offset_top = -900.0
+offset_right = 1200.0
+offset_bottom = 900.0
+color = Color(0.14, 0.14, 0.12, 1)
+
+[node name="Obstacles" type="Node2D" parent="."]
+
+[node name="NorthWall" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(0, -220)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/NorthWall"]
+shape = SubResource("RectangleShape2D_wall_h")
+
+[node name="ColorRect" type="ColorRect" parent="Obstacles/NorthWall"]
+offset_left = -90.0
+offset_top = -18.0
+offset_right = 90.0
+offset_bottom = 18.0
+color = Color(0.32, 0.3, 0.27, 1)
+
+[node name="EastCrate" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(220, 60)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/EastCrate"]
+shape = SubResource("RectangleShape2D_crate")
+
+[node name="ColorRect" type="ColorRect" parent="Obstacles/EastCrate"]
+offset_left = -32.0
+offset_top = -32.0
+offset_right = 32.0
+offset_bottom = 32.0
+color = Color(0.42, 0.34, 0.24, 1)
+
+[node name="WestWall" type="StaticBody2D" parent="Obstacles"]
+position = Vector2(-240, 40)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Obstacles/WestWall"]
+shape = SubResource("RectangleShape2D_wall_v")
+
+[node name="ColorRect" type="ColorRect" parent="Obstacles/WestWall"]
+offset_left = -18.0
+offset_top = -90.0
+offset_right = 18.0
+offset_bottom = 90.0
+color = Color(0.32, 0.3, 0.27, 1)
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+MoveJoystick = NodePath("../TouchControls/MoveJoystick")
+AimJoystick = NodePath("../TouchControls/AimJoystick")
+
+[node name="TouchControls" type="CanvasLayer" parent="."]
+
+[node name="MoveJoystick" type="Control" parent="TouchControls"]
+layout_mode = 3
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 48.0
+offset_top = -208.0
+offset_right = 208.0
+offset_bottom = -48.0
+grow_vertical = 0
+script = ExtResource("2_joy")
+
+[node name="AimJoystick" type="Control" parent="TouchControls"]
+layout_mode = 3
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -208.0
+offset_top = -208.0
+offset_right = -48.0
+offset_bottom = -48.0
+grow_horizontal = 0
+grow_vertical = 0
+script = ExtResource("2_joy")
+KnobActiveColor = Color(0.95, 0.35, 0.28, 0.85)
