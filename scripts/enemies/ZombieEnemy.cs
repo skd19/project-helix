@@ -1,10 +1,12 @@
 using Godot;
 using ProjectHelix.Components;
+using ProjectHelix.Core;
+using ProjectHelix.UI;
 
 namespace ProjectHelix.Enemies;
 
 /// <summary>
-/// Melee zombie enemy that rushes the player when detected and deals bite damage on cooldown.
+/// Melee zombie enemy that steers around walls toward the player and attacks on cooldown.
 /// </summary>
 public partial class ZombieEnemy : EnemyBase
 {
@@ -24,14 +26,21 @@ public partial class ZombieEnemy : EnemyBase
 
             if (CooldownRemaining <= 0.0 && Target is not null)
             {
+                Animator?.PlayAttack();
                 HealthComponent? targetHealth = Target.GetNodeOrNull<HealthComponent>("HealthComponent");
-                targetHealth?.TakeDamage(AttackDamage);
+                if (targetHealth is not null && !targetHealth.IsDead)
+                {
+                    targetHealth.TakeDamage(AttackDamage);
+                    GameManager.Instance?.PlaySfx("hit", 0.08f);
+                    DamageNumber.Spawn(GetParent(), Target.GlobalPosition, AttackDamage, new Color(1f, 0.35f, 0.32f, 1f));
+                }
                 CooldownRemaining = AttackCooldown;
             }
             return;
         }
 
         State = EnemyState.Chase;
-        Velocity = directionToTarget * MoveSpeed;
+        Vector2 steered = SteerAroundWalls(directionToTarget);
+        Velocity = steered * MoveSpeed;
     }
 }

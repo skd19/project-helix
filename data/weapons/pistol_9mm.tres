@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/WeaponData.cs" id="1_wpn"]
+
+[resource]
+script = ExtResource("1_wpn")
+Id = "pistol_9mm"
+DisplayName = "9mm Pistol"
+AmmoItemId = "ammo_9mm"
+AmmoLabel = "9mm"
+Damage = 26.0
+FireRate = 0.22
+MagazineSize = 12
+ReloadDuration = 1.25
+ProjectileSpeed = 920.0
+PelletsPerShot = 1
+SpreadDegrees = 2.0
+TintColor = Color(0.92, 0.82, 0.5, 1)

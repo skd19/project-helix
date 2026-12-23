@@ -11,3 +11,4 @@ Category = 4
 MaxStack = 20
 HealAmount = 0.0
 TintColor = Color(0.55, 0.6, 0.64, 1)
+IconPath = "res://assets/icons/items/scrap_metal.png"

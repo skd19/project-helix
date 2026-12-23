@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/ItemData.cs" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+Id = "ammo_556"
+DisplayName = "5.56 Ammo"
+Description = "High-velocity rifle cartridges."
+Category = 1
+MaxStack = 60
+HealAmount = 0.0
+TintColor = Color(0.76, 0.82, 0.42, 1)
+IconPath = "res://assets/icons/items/ammo_556.png"

@@ -1,11 +1,13 @@
 using Godot;
 using ProjectHelix.Components;
+using ProjectHelix.Core;
+using ProjectHelix.UI;
 
 namespace ProjectHelix.Weapons;
 
 /// <summary>
 /// Lightweight projectile fired by player or enemy weapons.
-/// Damages any collided node that has a HealthComponent child.
+/// Applies damage, floating damage numbers, knockback, and impact SFX.
 /// </summary>
 public partial class Projectile : Area2D
 {
@@ -42,7 +44,22 @@ public partial class Projectile : Area2D
     private void OnBodyEntered(Node2D body)
     {
         HealthComponent? health = body.GetNodeOrNull<HealthComponent>("HealthComponent");
-        health?.TakeDamage(Damage);
+        if (health is not null && !health.IsDead)
+        {
+            health.TakeDamage(Damage);
+            GameManager.Instance?.PlaySfx("hit", 0.08f);
+
+            Color color = body.IsInGroup("player")
+                ? new Color(1f, 0.35f, 0.32f, 1f)
+                : new Color(1f, 0.92f, 0.45f, 1f);
+            DamageNumber.Spawn(GetParent(), body.GlobalPosition, Damage, color);
+
+            if (body.HasMethod("ApplyKnockback"))
+            {
+                body.Call("ApplyKnockback", Direction * 160f);
+            }
+        }
+
         QueueFree();
     }
 }

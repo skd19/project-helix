@@ -4,7 +4,7 @@ using ProjectHelix.Weapons;
 namespace ProjectHelix.Enemies;
 
 /// <summary>
-/// Hostile human raider AI that keeps a preferred range and fires projectiles at the player.
+/// Hostile human raider AI with line-of-sight firing checks, wall avoidance, and attack animations.
 /// </summary>
 public partial class HumanEnemy : EnemyBase
 {
@@ -38,15 +38,18 @@ public partial class HumanEnemy : EnemyBase
             return;
         }
 
-        if (distance > PreferredRange)
+        bool canSee = Target is not null && HasLineOfSight(Target.GlobalPosition);
+        Vector2 steered = SteerAroundWalls(directionToTarget);
+
+        if (distance > PreferredRange || !canSee)
         {
             State = EnemyState.Chase;
-            Velocity = directionToTarget * MoveSpeed;
+            Velocity = steered * MoveSpeed;
         }
         else if (distance < RetreatRange)
         {
             State = EnemyState.Attack;
-            Velocity = -directionToTarget * (MoveSpeed * 0.7f);
+            Velocity = -steered * (MoveSpeed * 0.7f);
         }
         else
         {
@@ -54,7 +57,7 @@ public partial class HumanEnemy : EnemyBase
             Velocity = Velocity.MoveToward(Vector2.Zero, 700f * dt);
         }
 
-        if (distance <= AttackRange && CooldownRemaining <= 0.0)
+        if (canSee && distance <= AttackRange && CooldownRemaining <= 0.0)
         {
             Fire(directionToTarget);
             CooldownRemaining = AttackCooldown;
@@ -68,6 +71,7 @@ public partial class HumanEnemy : EnemyBase
             return;
         }
 
+        Animator?.PlayAttack();
         Projectile projectile = ProjectileScene.Instantiate<Projectile>();
         projectile.GlobalPosition = _muzzle.GlobalPosition;
         projectile.Direction = direction.Normalized();

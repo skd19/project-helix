@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/WeaponData.cs" id="1_wpn"]
+
+[resource]
+script = ExtResource("1_wpn")
+Id = "rifle_556"
+DisplayName = "Scrap Rifle"
+AmmoItemId = "ammo_556"
+AmmoLabel = "5.56"
+Damage = 32.0
+FireRate = 0.13
+MagazineSize = 24
+ReloadDuration = 1.65
+ProjectileSpeed = 1080.0
+PelletsPerShot = 1
+SpreadDegrees = 4.0
+TintColor = Color(0.68, 0.85, 0.62, 1)

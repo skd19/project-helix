@@ -11,3 +11,4 @@ Category = 3
 MaxStack = 4
 HealAmount = 15.0
 TintColor = Color(0.72, 0.56, 0.38, 1)
+IconPath = "res://assets/icons/items/canned_food.png"

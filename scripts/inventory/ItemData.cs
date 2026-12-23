@@ -37,4 +37,17 @@ public partial class ItemData : Resource
 
     [Export]
     public Color TintColor { get; set; } = new(0.8f, 0.8f, 0.8f, 1f);
+
+    [Export]
+    public string IconPath { get; set; } = string.Empty;
+
+    [Export]
+    public string WeaponPath { get; set; } = string.Empty;
+
+    public Texture2D? GetIconTexture()
+    {
+        return string.IsNullOrEmpty(IconPath) || !ResourceLoader.Exists(IconPath)
+            ? null
+            : ResourceLoader.Load<Texture2D>(IconPath);
+    }
 }

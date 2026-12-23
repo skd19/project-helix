@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/Player.cs" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/projectile.tscn" id="2_proj"]
@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://scripts/weapons/WeaponComponent.cs" id="5_weapon"]
 [ext_resource type="Script" path="res://scripts/components/SpriteSheetAnimator.cs" id="6_anim"]
 [ext_resource type="Texture2D" path="res://assets/sprites/player_sheet.png" id="7_sheet"]
+[ext_resource type="Texture2D" path="res://assets/textures/light_radial.png" id="8_light"]
+[ext_resource type="Resource" path="res://data/weapons/pistol_9mm.tres" id="9_pistol"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 18.0
@@ -30,7 +32,16 @@ Sheet = ExtResource("7_sheet")
 FrameSize = 64
 IdleFps = 3.0
 WalkFps = 8.0
+AttackFps = 12.0
 AnimatedSpritePath = NodePath("../AnimatedSprite2D")
+
+[node name="Flashlight" type="PointLight2D" parent="."]
+position = Vector2(30, 0)
+color = Color(1, 0.94, 0.8, 1)
+energy = 1.15
+shadow_enabled = true
+texture = ExtResource("8_light")
+texture_scale = 2.6
 
 [node name="Muzzle" type="Marker2D" parent="."]
 position = Vector2(36, 0)
@@ -52,7 +63,5 @@ Capacity = 12
 
 [node name="WeaponComponent" type="Node" parent="."]
 script = ExtResource("5_weapon")
-AmmoItemId = "ammo_9mm"
-MagazineSize = 12
-ReloadDuration = 1.4
+StartingWeapons = [ExtResource("9_pistol")]
 AutoReloadWhenEmpty = true

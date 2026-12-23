@@ -1,10 +1,14 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/HumanEnemy.cs" id="1_human"]
 [ext_resource type="Script" path="res://scripts/components/HealthComponent.cs" id="2_health"]
 [ext_resource type="PackedScene" path="res://scenes/projectile.tscn" id="3_proj"]
 [ext_resource type="Script" path="res://scripts/components/SpriteSheetAnimator.cs" id="4_anim"]
 [ext_resource type="Texture2D" path="res://assets/sprites/raider_sheet.png" id="5_sheet"]
+[ext_resource type="PackedScene" path="res://scenes/loot_crate.tscn" id="6_drop"]
+[ext_resource type="Resource" path="res://data/items/ammo_9mm.tres" id="7_ammo9"]
+[ext_resource type="Resource" path="res://data/items/ammo_556.tres" id="8_ammo556"]
+[ext_resource type="Resource" path="res://data/items/bandage.tres" id="9_band"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 17.0
@@ -19,6 +23,8 @@ AttackRange = 360.0
 AttackDamage = 10.0
 AttackCooldown = 1.25
 ProjectileScene = ExtResource("3_proj")
+LootDropScene = ExtResource("6_drop")
+DropPool = [ExtResource("7_ammo9"), ExtResource("8_ammo556"), ExtResource("9_band")]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_body")
@@ -38,6 +44,7 @@ Sheet = ExtResource("5_sheet")
 FrameSize = 64
 IdleFps = 3.0
 WalkFps = 8.0
+AttackFps = 12.0
 AnimatedSpritePath = NodePath("../BodyVisual/AnimatedSprite2D")
 
 [node name="HealthComponent" type="Node" parent="."]

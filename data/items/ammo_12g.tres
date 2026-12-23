@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/ItemData.cs" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+Id = "ammo_12g"
+DisplayName = "12G Shells"
+Description = "Buckshot shells for pump shotguns."
+Category = 1
+MaxStack = 32
+HealAmount = 0.0
+TintColor = Color(0.86, 0.36, 0.32, 1)
+IconPath = "res://assets/icons/items/ammo_12g.png"

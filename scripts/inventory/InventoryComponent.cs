@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using Godot;
 using ProjectHelix.Components;
+using ProjectHelix.Weapons;
 
 namespace ProjectHelix.Inventory;
 
 /// <summary>
-/// Reusable backpack / container inventory component.
+/// Reusable backpack / stash inventory component with stacking, splitting, dropping, and item use/equip.
 /// </summary>
 public partial class InventoryComponent : Node
 {
@@ -19,9 +20,6 @@ public partial class InventoryComponent : Node
 
     private readonly List<InventorySlot> _slots = new();
 
-    /// <summary>
-    /// Adds up to <paramref name="quantity"/> of <paramref name="item"/> and returns leftover count.
-    /// </summary>
     public int AddItem(ItemData item, int quantity = 1)
     {
         if (item is null || quantity <= 0)
@@ -32,7 +30,6 @@ public partial class InventoryComponent : Node
         int remaining = quantity;
         int maxStack = Mathf.Max(1, item.MaxStack);
 
-        // First stack into existing matching slots
         foreach (InventorySlot slot in _slots)
         {
             if (slot.Item.Id != item.Id || slot.Quantity >= maxStack)
@@ -52,7 +49,6 @@ public partial class InventoryComponent : Node
             }
         }
 
-        // Then create new slots while capacity allows
         while (remaining > 0 && _slots.Count < Capacity)
         {
             int toAdd = Mathf.Min(maxStack, remaining);
@@ -127,27 +123,76 @@ public partial class InventoryComponent : Node
         }
 
         InventorySlot slot = _slots[slotIndex];
-        bool consumed = false;
 
+        // Equippable weapon item
+        if (!string.IsNullOrEmpty(slot.Item.WeaponPath) && ResourceLoader.Exists(slot.Item.WeaponPath))
+        {
+            if (target.GetNodeOrNull<WeaponComponent>("WeaponComponent") is { } weaponComp
+                && ResourceLoader.Load<WeaponData>(slot.Item.WeaponPath) is { } weaponData)
+            {
+                weaponComp.AddOrSelectWeapon(weaponData, true);
+                return true;
+            }
+        }
+
+        // Healing consumable
         if (slot.Item.HealAmount > 0f && target.GetNodeOrNull<HealthComponent>("HealthComponent") is { } health)
         {
             if (!health.IsDead && health.CurrentHealth < health.MaxHealth)
             {
                 health.Heal(slot.Item.HealAmount);
-                consumed = true;
+                slot.Quantity -= 1;
+                if (slot.Quantity <= 0)
+                {
+                    _slots.RemoveAt(slotIndex);
+                }
+                EmitSignal(SignalName.InventoryChanged);
+                return true;
             }
         }
 
-        if (consumed)
+        return false;
+    }
+
+    public bool SplitSlot(int slotIndex)
+    {
+        if (slotIndex < 0 || slotIndex >= _slots.Count || _slots.Count >= Capacity)
         {
-            slot.Quantity -= 1;
-            if (slot.Quantity <= 0)
-            {
-                _slots.RemoveAt(slotIndex);
-            }
-            EmitSignal(SignalName.InventoryChanged);
+            return false;
         }
 
-        return consumed;
+        InventorySlot slot = _slots[slotIndex];
+        if (slot.Quantity < 2)
+        {
+            return false;
+        }
+
+        int half = slot.Quantity / 2;
+        slot.Quantity -= half;
+        _slots.Add(new InventorySlot(slot.Item, half));
+        EmitSignal(SignalName.InventoryChanged);
+        return true;
+    }
+
+    public bool DropSlot(int slotIndex)
+    {
+        if (slotIndex < 0 || slotIndex >= _slots.Count)
+        {
+            return false;
+        }
+
+        _slots.RemoveAt(slotIndex);
+        EmitSignal(SignalName.InventoryChanged);
+        return true;
+    }
+
+    public void Clear()
+    {
+        if (_slots.Count == 0)
+        {
+            return;
+        }
+        _slots.Clear();
+        EmitSignal(SignalName.InventoryChanged);
     }
 }

@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/controls/TouchJoystick.cs" id="2_joy"]
@@ -7,6 +7,10 @@
 [ext_resource type="Resource" path="res://data/items/ammo_9mm.tres" id="5_ammo"]
 [ext_resource type="Resource" path="res://data/items/bandage.tres" id="6_bandage"]
 [ext_resource type="PackedScene" path="res://scenes/zone_portal.tscn" id="7_portal"]
+[ext_resource type="PackedScene" path="res://scenes/stash_box.tscn" id="8_stash"]
+[ext_resource type="Script" path="res://scripts/world/ZoneFloorBuilder.cs" id="9_floor"]
+[ext_resource type="Texture2D" path="res://assets/tiles/world_tiles.png" id="10_tiles"]
+[ext_resource type="Texture2D" path="res://assets/textures/light_radial.png" id="11_light"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_barricade"]
 size = Vector2(260, 32)
@@ -14,21 +18,33 @@ size = Vector2(260, 32)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_side"]
 size = Vector2(32, 220)
 
+[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_barricade"]
+polygon = PackedVector2Array(-130, -16, 130, -16, 130, 16, -130, 16)
+
+[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_side"]
+polygon = PackedVector2Array(-16, -110, 16, -110, 16, 110, -16, 110)
+
 [node name="SafeZone" type="Node2D"]
 
-[node name="Ground" type="ColorRect" parent="."]
-offset_left = -900.0
-offset_top = -640.0
-offset_right = 900.0
-offset_bottom = 640.0
-color = Color(0.11, 0.14, 0.17, 1)
+[node name="AmbientMood" type="CanvasModulate" parent="."]
+color = Color(0.68, 0.72, 0.78, 1)
 
-[node name="BunkerFloor" type="ColorRect" parent="."]
-offset_left = -280.0
-offset_top = -200.0
-offset_right = 280.0
-offset_bottom = 200.0
-color = Color(0.17, 0.21, 0.25, 1)
+[node name="GroundTiles" type="TileMapLayer" parent="."]
+script = ExtResource("9_floor")
+TilesTexture = ExtResource("10_tiles")
+HalfWidth = 10
+HalfHeight = 7
+PrimaryTile = 3
+SecondaryTile = 2
+SecondaryChance = 0.2
+Seed = 777
+
+[node name="BunkerLight" type="PointLight2D" parent="."]
+position = Vector2(0, -20)
+color = Color(0.95, 0.88, 0.72, 1)
+energy = 1.0
+texture = ExtResource("11_light")
+texture_scale = 3.2
 
 [node name="Obstacles" type="Node2D" parent="."]
 
@@ -45,6 +61,9 @@ offset_right = 130.0
 offset_bottom = 16.0
 color = Color(0.32, 0.36, 0.4, 1)
 
+[node name="LightOccluder2D" type="LightOccluder2D" parent="Obstacles/NorthBarricade"]
+occluder = SubResource("OccluderPolygon2D_barricade")
+
 [node name="WestBarricade" type="StaticBody2D" parent="Obstacles"]
 position = Vector2(-296, 0)
 
@@ -58,6 +77,9 @@ offset_right = 16.0
 offset_bottom = 110.0
 color = Color(0.32, 0.36, 0.4, 1)
 
+[node name="LightOccluder2D" type="LightOccluder2D" parent="Obstacles/WestBarricade"]
+occluder = SubResource("OccluderPolygon2D_side")
+
 [node name="Loot" type="Node2D" parent="."]
 
 [node name="CampSupplyCrate" parent="Loot" instance=ExtResource("4_crate")]
@@ -65,10 +87,13 @@ position = Vector2(-130, -80)
 LootItems = [ExtResource("5_ammo"), ExtResource("6_bandage")]
 LootQuantities = PackedInt32Array(24, 2)
 
+[node name="StashBox" parent="Loot" instance=ExtResource("8_stash")]
+position = Vector2(-130, 85)
+
 [node name="Portals" type="Node2D" parent="."]
 
 [node name="RaidPortal" parent="Portals" instance=ExtResource("7_portal")]
-position = Vector2(160, 0)
+position = Vector2(180, 0)
 TargetScenePath = "res://scenes/main.tscn"
 PortalLabel = "ENTER RAID"
 PortalColor = Color(0.92, 0.56, 0.24, 0.9)
@@ -94,7 +119,7 @@ PlayerPath = NodePath("../../Player")
 layout_mode = 0
 offset_left = 24.0
 offset_top = 20.0
-offset_right = 276.0
+offset_right = 312.0
 offset_bottom = 104.0
 
 [node name="VBox" type="VBoxContainer" parent="TouchControls/HUD/HealthPanel"]
@@ -105,28 +130,40 @@ layout_mode = 2
 text = "HP 100 / 100"
 
 [node name="HealthBar" type="ProgressBar" parent="TouchControls/HUD/HealthPanel/VBox"]
-custom_minimum_size = Vector2(232, 18)
+custom_minimum_size = Vector2(268, 18)
 layout_mode = 2
 value = 100.0
 show_percentage = false
 
 [node name="AmmoLabel" type="Label" parent="TouchControls/HUD/HealthPanel/VBox"]
 layout_mode = 2
-text = "9mm: 12 / 12  (RES 0)"
+text = "9mm Pistol [9mm]: 12/12 (0)"
 
 [node name="ZoneLabel" type="Label" parent="TouchControls/HUD"]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -120.0
+offset_left = -140.0
 offset_top = 20.0
-offset_right = 120.0
+offset_right = 140.0
 offset_bottom = 46.0
 grow_horizontal = 2
 theme_override_font_sizes/font_size = 15
 text = "SAFE ZONE: SHELTER"
 horizontal_alignment = 1
+
+[node name="PauseButton" type="Button" parent="TouchControls/HUD"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -256.0
+offset_top = 20.0
+offset_right = -176.0
+offset_bottom = 62.0
+grow_horizontal = 0
+text = "PAUSE"
 
 [node name="BagButton" type="Button" parent="TouchControls/HUD"]
 layout_mode = 1
@@ -149,7 +186,7 @@ anchor_right = 1.0
 offset_left = -468.0
 offset_top = 72.0
 offset_right = -24.0
-offset_bottom = 296.0
+offset_bottom = 340.0
 grow_horizontal = 0
 
 [node name="VBox" type="VBoxContainer" parent="TouchControls/HUD/BagPanel"]
@@ -162,6 +199,21 @@ text = "BACKPACK"
 [node name="SlotsGrid" type="GridContainer" parent="TouchControls/HUD/BagPanel/VBox"]
 layout_mode = 2
 columns = 4
+
+[node name="SwitchButton" type="Button" parent="TouchControls/HUD"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -316.0
+offset_top = -272.0
+offset_right = -196.0
+offset_bottom = -224.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "WPN"
 
 [node name="ReloadButton" type="Button" parent="TouchControls/HUD"]
 layout_mode = 1
@@ -209,6 +261,22 @@ offset_bottom = -88.0
 grow_horizontal = 0
 grow_vertical = 0
 text = "ENTER RAID"
+
+[node name="StashButton" type="Button" parent="TouchControls/HUD"]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -324.0
+offset_top = -76.0
+offset_right = -220.0
+offset_bottom = -24.0
+grow_horizontal = 0
+grow_vertical = 0
+text = "STASH"
 
 [node name="MoveJoystick" type="Control" parent="TouchControls"]
 layout_mode = 3
